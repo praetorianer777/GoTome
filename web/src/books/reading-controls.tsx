@@ -30,16 +30,16 @@ export function ReadingControls({ book }: { book: BookDetail }) {
 			<h2 id="book-reading" className="sr-only">
 				{t("reading.title")}
 			</h2>
-			<div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-				<label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2">
-					<span>{t("reading.status")}</span>
+			<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-x-8 gap-y-3">
+				<label className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+					<span className="w-28 shrink-0">{t("reading.status")}</span>
 					<select
 						value={status}
 						disabled={set.isPending}
 						onChange={(e) =>
 							set.mutate({ status: e.target.value as ReadingStatus })
 						}
-						className={`${control} justify-self-start`}
+						className={`${control} min-w-0 max-w-full`}
 					>
 						{STATUSES.map((s) => (
 							<option key={s} value={s}>
@@ -48,7 +48,7 @@ export function ReadingControls({ book }: { book: BookDetail }) {
 						))}
 					</select>
 				</label>
-				<fieldset className="flex items-center gap-2">
+				<fieldset className="flex min-w-0 flex-wrap items-center gap-2">
 					<legend className="float-left w-28 shrink-0">{t("reading.rating")}</legend>
 					{Array.from({ length: MAX_RATING }, (_, i) => i + 1).map((n) => (
 						<button
@@ -75,25 +75,25 @@ export function ReadingControls({ book }: { book: BookDetail }) {
 					))}
 				</fieldset>
 			</div>
-			<div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-				<label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2">
-					<span>{t("reading.started")}</span>
+			<div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-x-8 gap-y-3">
+				<label className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+					<span className="w-28 shrink-0">{t("reading.started")}</span>
 					<input
 						type="date"
 						value={startedOn ?? ""}
 						disabled={set.isPending}
 						onChange={(e) => set.mutate({ startedOn: e.target.value })}
-						className={`${control} justify-self-start`}
+						className={`${control} min-w-0 max-w-full`}
 					/>
 				</label>
-				<label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2">
-					<span>{t("reading.finished")}</span>
+				<label className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+					<span className="w-28 shrink-0">{t("reading.finished")}</span>
 					<input
 						type="date"
 						value={finishedOn ?? ""}
 						disabled={set.isPending}
 						onChange={(e) => set.mutate({ finishedOn: e.target.value })}
-						className={`${control} justify-self-start`}
+						className={`${control} min-w-0 max-w-full`}
 					/>
 				</label>
 			</div>

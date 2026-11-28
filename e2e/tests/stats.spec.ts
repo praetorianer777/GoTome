@@ -77,7 +77,7 @@ test("a person's statistics show what they started and finished, and nobody else
 		them
 			.getByRole("region", { name: "Books finished per year" })
 			.getByRole("listitem"),
-	).toHaveText(`${year}: 1 books`);
+	).toHaveText(`${year}: 1 book`);
 	await them.getByRole("button", { name: "7 days" }).click();
 	await expect(them.getByRole("button", { name: "7 days" })).toHaveAttribute(
 		"aria-pressed",
