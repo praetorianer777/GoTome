@@ -6,6 +6,12 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- "Repair the chapter files" now also repairs a chapter file that holds a
+  control character XML forbids, as some converters leave behind; it used
+  to answer that there was nothing to fix.
+
 ## [0.28.0] - 2026-11-20
 
 ### Changed

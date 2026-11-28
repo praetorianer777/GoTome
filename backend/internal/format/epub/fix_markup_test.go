@@ -195,3 +195,29 @@ func FuzzReserialize(f *testing.F) {
 		_, _ = parseTOC(doc, true)
 	})
 }
+
+func TestFixLeavesOutCharactersXMLForbids(t *testing.T) {
+	docs := map[string]string{
+		"one.xhtml": xhtmlHead + "<body><p id=\"i\x1b1\"><a href=\"two.xhtml\">Erstes\x1b Kapitel</a></p><p title=\"x&#27;y\">Zweites&#x1F; Kapitel</p></body></html>",
+	}
+	data := markupBook(t, docs, emptyNav, emptyNCX)
+	if m := measure(t, data); !slices.Equal(m.MalformedDocuments, []string{"OEBPS/text/one.xhtml"}) {
+		t.Fatalf("malformed before: %v", m.MalformedDocuments)
+	}
+	written, fixed := fix(t, data, MalformedDocument)
+	if fixed.DocumentsRepaired != 1 {
+		t.Fatalf("fixed %+v", fixed)
+	}
+	one := entryText(t, written, "OEBPS/text/one.xhtml")
+	if err := checkWellFormed([]byte(one)); err != nil {
+		t.Fatalf("one.xhtml after the fix: %v\n%s", err, one)
+	}
+	for _, want := range []string{`id="i1"`, `Erstes Kapitel`, `title="xy"`, `Zweites Kapitel`} {
+		if !strings.Contains(one, want) {
+			t.Errorf("one.xhtml lacks %s:\n%s", want, one)
+		}
+	}
+	if m := measure(t, written); len(m.MalformedDocuments) != 0 {
+		t.Errorf("malformed after: %v", m.MalformedDocuments)
+	}
+}
