@@ -7,6 +7,7 @@ package dnb
 import (
 	"context"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -18,6 +19,7 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/praetorianer777/gotome/backend/internal/catalog"
+	"github.com/praetorianer777/gotome/backend/internal/format/markup"
 	"github.com/praetorianer777/gotome/backend/internal/metadata"
 )
 
@@ -34,6 +36,8 @@ const (
 	worksResults  = 100
 	maxAuthors    = 5
 	maxTags       = 8
+	maxBlurbs     = 3
+	blurbHost     = "services.dnb.de"
 	// worksYears is how far back a list of an author's books goes: the
 	// request is the point of following, which is what is new.
 	worksYears = 1
@@ -173,6 +177,28 @@ func languageTag(code string) string {
 	return ""
 }
 
+// blurb is the address of the publisher's Inhaltstext (856 with $3), and
+// only on the DNB's own host: a record never names where GOtome asks.
+func (m marc) blurb() string {
+	for _, d := range m.fields("856") {
+		if d.sub("3") != "Inhaltstext" {
+			continue
+		}
+		var raw string
+		for _, s := range d.Subs {
+			if s.Code == "u" {
+				raw = strings.TrimSpace(s.Text)
+				break
+			}
+		}
+		u, err := url.Parse(raw)
+		if err == nil && u.Scheme == "https" && u.Host == blurbHost {
+			return u.String()
+		}
+	}
+	return ""
+}
+
 func (m marc) record() metadata.Record {
 	r := metadata.Record{ID: m.control("001")}
 	if t := m.fields("245"); len(t) > 0 {
@@ -298,13 +324,16 @@ func (p *Provider) Lookup(ctx context.Context, web metadata.Web, id catalog.Iden
 	if id.Type != catalog.IDISBN {
 		return nil, nil
 	}
-	found, err := p.query(ctx, web, "num="+id.Value, lookupResults, false)
+	found, blurbs, err := p.query(ctx, web, "num="+id.Value, lookupResults, false)
 	if err != nil {
 		return nil, err
 	}
 	found = slices.DeleteFunc(found, func(r metadata.Record) bool { return !slices.Contains(r.Identifiers, id) })
 	if len(found) == 0 {
 		return nil, metadata.ErrNotFound
+	}
+	if err := describe(ctx, web, found, blurbs); err != nil {
+		return nil, err
 	}
 	return found, nil
 }
@@ -328,9 +357,15 @@ func (p *Provider) Search(ctx context.Context, web metadata.Web, q metadata.Quer
 			continue
 		}
 		asked = append(asked, cql)
-		found, err := p.query(ctx, web, cql, searchResults, false)
-		if err != nil || len(found) > 0 {
-			return found, err
+		found, blurbs, err := p.query(ctx, web, cql, searchResults, false)
+		if err != nil {
+			return nil, err
+		}
+		if len(found) > 0 {
+			if err := describe(ctx, web, found, blurbs); err != nil {
+				return nil, err
+			}
+			return found, nil
 		}
 	}
 	return nil, nil
@@ -391,7 +426,7 @@ func (p *Provider) ByAuthor(ctx context.Context, web metadata.Web, name string) 
 	}
 	from := p.now().Year() - worksYears
 	cql := fmt.Sprintf("per=%s and jhr>=%d", quote(name), from)
-	found, err := p.query(ctx, web, cql, worksResults, true)
+	found, _, err := p.query(ctx, web, cql, worksResults, true)
 	if err != nil {
 		return nil, err
 	}
@@ -413,7 +448,7 @@ func (p *Provider) BySeries(ctx context.Context, web metadata.Web, name string) 
 	if name == "" {
 		return nil, nil
 	}
-	found, err := p.query(ctx, web, "tit="+quote(name), worksResults, true)
+	found, _, err := p.query(ctx, web, "tit="+quote(name), worksResults, true)
 	if err != nil {
 		return nil, err
 	}
@@ -432,7 +467,9 @@ func quote(s string) string {
 	return `"` + strings.Join(strings.Fields(strings.ReplaceAll(s, `"`, " ")), " ") + `"`
 }
 
-func (p *Provider) query(ctx context.Context, web metadata.Web, cql string, rows int, fresh bool) ([]metadata.Record, error) {
+// query returns the records and, by record ID, the address of each one's
+// Inhaltstext.
+func (p *Provider) query(ctx context.Context, web metadata.Web, cql string, rows int, fresh bool) ([]metadata.Record, map[string]string, error) {
 	params := url.Values{
 		"version":        {"1.1"},
 		"operation":      {"searchRetrieve"},
@@ -443,23 +480,48 @@ func (p *Provider) query(ctx context.Context, web metadata.Web, cql string, rows
 	u := endpoint + "?" + params.Encode()
 	body, err := web.Get(ctx, metadata.Request{URL: u, NoCache: fresh})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var answer response
 	if err := xml.Unmarshal(body, &answer); err != nil {
-		return nil, fmt.Errorf("%s: %w", endpoint, err)
+		return nil, nil, fmt.Errorf("%s: %w", endpoint, err)
 	}
 	if len(answer.Diagnostics) > 0 {
 		d := answer.Diagnostics[0]
-		return nil, fmt.Errorf("%s: %s %s", endpoint, d.Message, d.Details)
+		return nil, nil, fmt.Errorf("%s: %s %s", endpoint, d.Message, d.Details)
 	}
 	var out []metadata.Record
+	blurbs := map[string]string{}
 	for _, m := range answer.Records {
 		if r := m.record(); r.Title != "" {
 			out = append(out, r)
+			if u := m.blurb(); u != "" && r.ID != "" {
+				blurbs[r.ID] = u
+			}
 		}
 	}
-	return out, nil
+	return out, blurbs, nil
+}
+
+// describe fills the description of the first maxBlurbs records from their
+// Inhaltstext; a text the DNB does not have leaves the record as it is.
+func describe(ctx context.Context, web metadata.Web, records []metadata.Record, blurbs map[string]string) error {
+	for i := range records[:min(len(records), maxBlurbs)] {
+		u := blurbs[records[i].ID]
+		if u == "" {
+			continue
+		}
+		body, err := web.Get(ctx, metadata.Request{URL: u})
+		if errors.Is(err, metadata.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		text, _ := markup.Text(body)
+		records[i].Description = strings.TrimSpace(text)
+	}
+	return nil
 }
 
 // medium reads what an edition is from its carrier (MARC 338) and media
