@@ -7,7 +7,6 @@ package dnb
 import (
 	"context"
 	"encoding/xml"
-	"errors"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -504,7 +503,8 @@ func (p *Provider) query(ctx context.Context, web metadata.Web, cql string, rows
 }
 
 // describe fills the description of the first maxBlurbs records from their
-// Inhaltstext; a text the DNB does not have leaves the record as it is.
+// Inhaltstext; a text the DNB does not have or does not send leaves the
+// record as it is.
 func describe(ctx context.Context, web metadata.Web, records []metadata.Record, blurbs map[string]string) error {
 	for i := range records[:min(len(records), maxBlurbs)] {
 		u := blurbs[records[i].ID]
@@ -512,11 +512,12 @@ func describe(ctx context.Context, web metadata.Web, records []metadata.Record, 
 			continue
 		}
 		body, err := web.Get(ctx, metadata.Request{URL: u})
-		if errors.Is(err, metadata.ErrNotFound) {
-			continue
+		if ctx.Err() != nil {
+			return ctx.Err()
 		}
+		// A record is worth having without its description.
 		if err != nil {
-			return err
+			continue
 		}
 		text, _ := markup.Text(body)
 		records[i].Description = strings.TrimSpace(text)
