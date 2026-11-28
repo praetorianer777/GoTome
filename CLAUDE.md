@@ -488,8 +488,10 @@ The hook has its own tests in `.claude/hooks/tests/`; run them after changing a 
 
 ## Uploads
 
-- `ingest.Service.Upload` is the one writer into a library, and only into a
-  managed one. The file is streamed into `<library>/.uploads/` (the scan skips
+- `ingest.Service.Upload` is the one writer into a library: a managed one,
+  or an external one that is `writable` with `libraries.upload_enabled`
+  (#577), where the staged file is read with its extractor and placed by
+  the library's organise pattern (`stagedLayout`), moving no other file. The file is streamed into `<library>/.uploads/` (the scan skips
   dot folders), hashed on the way, and moved into place by a rename inside the
   transaction that records it; a failed commit takes the file back out. An
   interrupted upload leaves only a staged part, removed at once or, after a
