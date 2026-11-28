@@ -6,6 +6,11 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- A book looked up at the German National Library now gets its description
+  from the publisher's Inhaltstext where there is one.
+
 ## [0.28.0] - 2026-11-20
 
 ### Changed
