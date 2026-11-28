@@ -129,9 +129,30 @@ func (a textAndIDs) equal(b textAndIDs) bool {
 }
 
 func appendWords(into *strings.Builder, text string) {
-	for _, w := range strings.Fields(text) {
+	for _, w := range strings.Fields(dropForbidden(text)) {
 		into.WriteString(w)
 	}
+}
+
+// xmlChar says whether XML 1.0 allows a character in a document at all,
+// as its Char production does.
+func xmlChar(r rune) bool {
+	return r == '\t' || r == '\n' || r == '\r' ||
+		r >= 0x20 && r <= 0xD7FF || r >= 0xE000 && r <= 0xFFFD || r >= 0x10000 && r <= 0x10FFFF
+}
+
+// dropForbidden leaves out the characters XML does not allow, which a
+// converter may leave in a document's text and no reader shows.
+func dropForbidden(s string) string {
+	if !strings.ContainsFunc(s, func(r rune) bool { return !xmlChar(r) }) {
+		return s
+	}
+	return strings.Map(func(r rune) rune {
+		if xmlChar(r) {
+			return r
+		}
+		return -1
+	}, s)
 }
 
 // unshown are the elements whose content is not text a reader shows.
@@ -171,7 +192,7 @@ func tokenTextAndIDs(data []byte) (textAndIDs, bool) {
 				var key, val []byte
 				key, val, hasAttr = z.TagAttr()
 				if k := string(key); k == "id" || k == "name" && tag == "a" {
-					out.ids = append(out.ids, string(val))
+					out.ids = append(out.ids, dropForbidden(string(val)))
 				}
 			}
 			if tt == html.StartTagToken && unshown[tag] {
