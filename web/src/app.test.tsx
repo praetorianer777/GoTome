@@ -3023,6 +3023,7 @@ describe("jobs", () => {
 				attempt: 1,
 			}),
 			job(1, { kind: "auth.sweep_sessions", state: "completed", attempt: 1 }),
+			job(4, { kind: "kosync.hash_files", state: "completed", attempt: 1 }),
 		];
 		renderApp("/");
 
@@ -3040,6 +3041,12 @@ describe("jobs", () => {
 		expect(
 			list.getByRole("listitem", { name: "Clear away old sessions" }),
 		).toHaveTextContent("Done");
+
+		expect(
+			list.getByRole("listitem", {
+				name: "Work out the checksums KOReader matches books by",
+			}),
+		).toBeInTheDocument();
 
 		await person.click(
 			scan.getByRole("button", { name: "Try again: Scan Novels" }),
@@ -4744,7 +4751,7 @@ describe("reading statistics", () => {
 			screen.getByText(/estimated from the length of their text/),
 		).toBeInTheDocument();
 		expect(
-			screen.getByText(/2 finished, 1 different books/),
+			screen.getByText(/2 finished, 1 book/),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText("Completed without a date: 2, in no year"),

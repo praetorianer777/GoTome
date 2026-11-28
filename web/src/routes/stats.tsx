@@ -122,8 +122,12 @@ export function Stats() {
 									<li key={y.year}>
 										<span className="font-medium">{y.year}</span>:{" "}
 										{y.finishes === y.books
-											? t("stats.finished", { count: y.finishes })
-											: t("stats.finishedAgain", { count: y.finishes, books: y.books })}
+											? y.finishes === 1
+												? t("stats.finished.one")
+												: t("stats.finished", { count: y.finishes })
+											: y.books === 1
+												? t("stats.finishedAgain.one", { count: y.finishes })
+												: t("stats.finishedAgain", { count: y.finishes, books: y.books })}
 									</li>
 								))}
 								{data.undated > 0 && <li>{t("stats.undated", { count: data.undated })}</li>}

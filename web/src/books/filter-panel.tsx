@@ -137,7 +137,7 @@ function FacetGroup({
 			{shown.map((v) => (
 				<label
 					key={v.value}
-					className="-mx-1.5 flex items-baseline gap-2 rounded px-1.5 py-0.5 hover:bg-slate-100 dark:hover:bg-slate-900"
+					className="flex items-baseline gap-2 rounded px-1.5 py-0.5 hover:bg-slate-100 dark:hover:bg-slate-900"
 				>
 					<input
 						type="checkbox"

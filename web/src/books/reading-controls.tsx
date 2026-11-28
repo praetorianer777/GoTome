@@ -30,8 +30,8 @@ export function ReadingControls({ book }: { book: BookDetail }) {
 			<h2 id="book-reading" className="sr-only">
 				{t("reading.title")}
 			</h2>
-			<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-				<label className="flex items-center gap-2">
+			<div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+				<label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2">
 					<span>{t("reading.status")}</span>
 					<select
 						value={status}
@@ -39,7 +39,7 @@ export function ReadingControls({ book }: { book: BookDetail }) {
 						onChange={(e) =>
 							set.mutate({ status: e.target.value as ReadingStatus })
 						}
-						className={control}
+						className={`${control} justify-self-start`}
 					>
 						{STATUSES.map((s) => (
 							<option key={s} value={s}>
@@ -49,7 +49,7 @@ export function ReadingControls({ book }: { book: BookDetail }) {
 					</select>
 				</label>
 				<fieldset className="flex items-center gap-2">
-					<legend className="float-left mr-2">{t("reading.rating")}</legend>
+					<legend className="float-left w-28 shrink-0">{t("reading.rating")}</legend>
 					{Array.from({ length: MAX_RATING }, (_, i) => i + 1).map((n) => (
 						<button
 							key={n}
@@ -75,25 +75,25 @@ export function ReadingControls({ book }: { book: BookDetail }) {
 					))}
 				</fieldset>
 			</div>
-			<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-				<label className="flex items-center gap-2">
+			<div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+				<label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2">
 					<span>{t("reading.started")}</span>
 					<input
 						type="date"
 						value={startedOn ?? ""}
 						disabled={set.isPending}
 						onChange={(e) => set.mutate({ startedOn: e.target.value })}
-						className={control}
+						className={`${control} justify-self-start`}
 					/>
 				</label>
-				<label className="flex items-center gap-2">
+				<label className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-2">
 					<span>{t("reading.finished")}</span>
 					<input
 						type="date"
 						value={finishedOn ?? ""}
 						disabled={set.isPending}
 						onChange={(e) => set.mutate({ finishedOn: e.target.value })}
-						className={control}
+						className={`${control} justify-self-start`}
 					/>
 				</label>
 			</div>
