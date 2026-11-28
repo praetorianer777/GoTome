@@ -1392,8 +1392,9 @@ The hook has its own tests in `.claude/hooks/tests/`; run them after changing a 
   (`mk/onnxruntime.mk` reads them); the archives for both architectures lie in
   the git-ignored `deploy/vendor`, which `make onnxruntime-fetch` fills once
   (the owner runs it; it writes into the main checkout's, and a worktree links
-  from there; CI fetches them with retries and caches them with FFmpeg's
-  source). The image build asks nobody: no `ADD` of a URL, and `up`,
+  from there; CI fetches them with retries, falling back to the release
+  `vendor-onnxruntime-<version>` of this repository, and caches them with
+  FFmpeg's source). The image build asks nobody: no `ADD` of a URL, and `up`,
   `stack-up` and `upgrade-test` need `onnxruntime-source` first. Nothing of it is needed to build or test: the binding
   carries its headers, and a build without cgo answers that it has none.
 - The model is not in the image. `Fetch` puts its files under
