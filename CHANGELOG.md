@@ -21,6 +21,9 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ### Fixed
 
+- The book page lines up again: status, rating and dates sit in columns,
+  Files and Details are boxes of one height, a file's checks for e-readers
+  run the box's width, and small covers fill their frame.
 - "Repair the chapter files" now also repairs a chapter file that holds a
   control character XML forbids, as some converters leave behind; it used
   to answer that there was nothing to fix.
