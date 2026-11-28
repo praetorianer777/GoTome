@@ -3,6 +3,7 @@ import { api } from "@/api/client";
 import type { components } from "@/api/schema";
 import { EREADER_FINDINGS } from "@/books/rules";
 import { FormError } from "@/components/form";
+import { button } from "@/components/ui";
 import { type MessageKey, t } from "@/i18n";
 import { formatSize } from "@/lib/format";
 
@@ -92,9 +93,6 @@ export function useConvertFile() {
 	});
 }
 
-const fixButton =
-	"ml-2 rounded-md border border-amber-400 px-2 py-0.5 text-xs text-amber-950 hover:bg-amber-100 disabled:opacity-60 dark:border-amber-700 dark:text-amber-100 dark:hover:bg-amber-900/40";
-
 /**
  * Names what may make a file slow or troublesome on an e-reader, each with
  * the button that fixes it where the person may change the file.
@@ -116,13 +114,13 @@ export function EReaderFindings({
 		return null;
 	}
 	return (
-		<span className="mt-1 block text-amber-900 dark:text-amber-200">
+		<div className="w-full text-amber-900 dark:text-amber-200">
 			{findings.length > 0 && (
 				<>
 					<span className="font-medium">{t("book.ereader.heading")}</span>
 					<ul className="list-inside list-disc">
 						{findings.map((finding) => (
-							<li key={finding}>
+							<li key={finding} className="py-1">
 								{findingText(finding, check)}
 								{canFix &&
 									!file.missing &&
@@ -130,7 +128,7 @@ export function EReaderFindings({
 										<button
 											key={option}
 											type="button"
-											className={fixButton}
+											className={`${button()} ml-2`}
 											disabled={fix.isPending}
 											aria-label={t("fix.named", { fix: t(`fix.${option}`), name: file.name })}
 											onClick={() => fix.mutate({ id: file.id, findings: [option] })}
@@ -154,6 +152,6 @@ export function EReaderFindings({
 				</span>
 			)}
 			<FormError error={fix.error} />
-		</span>
+		</div>
 	);
 }
