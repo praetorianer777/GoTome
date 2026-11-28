@@ -578,7 +578,9 @@ The hook has its own tests in `.claude/hooks/tests/`; run them after changing a 
   links only libc, so zlib-compressed `moov` boxes and ID3 frames are not read.
   The toolchain image copies the same programs (`mk/ffmpeg.mk`). The source lies
   in the git-ignored `deploy/vendor`, which `make ffmpeg-fetch` fills once (the
-  owner runs it; a worktree links the main checkout's; CI fetches it). As it
+  owner runs it; a worktree links the main checkout's; CI fetches it, from
+  ffmpeg.org or, as that turns runners away at times, from the release
+  `vendor-ffmpeg-<version>` of this repository, which a new pin needs too). As it
   cannot encode, the tests read the files of `ingest/testdata/audio`, made
   under Debian's full FFmpeg by `make-files.sh`. Its `reference.json` is what
   came of them there; `gotome audio-check`, in `make stack-check`, and
