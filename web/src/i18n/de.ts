@@ -352,9 +352,9 @@ export const de: Record<MessageKey, string> = {
 		"Jede Datei wird in der Bibliothek gespeichert und dort gelesen: Titel, Autoren und Cover stammen aus der Datei selbst. Eine Datei, die die Bibliothek schon hat, wird nicht doppelt hinzugefügt.",
 	"upload.library": "In die Bibliothek",
 	"upload.none.admin":
-		"Bücher kommen in eine verwaltete Bibliothek, deren Ordner GOtome ordnet, und es gibt noch keine.",
+		"Bücher kommen in eine verwaltete Bibliothek, deren Ordner GOtome ordnet, oder in einen vorhandenen Ordner, in den GOtome schreiben darf und der für Uploads geöffnet ist, und es gibt noch keine.",
 	"upload.none.other":
-		"Bücher kommen in eine verwaltete Bibliothek, und Sie sehen keine. Ein Administrator kann eine anlegen oder mit Ihnen teilen.",
+		"Bücher kommen in eine verwaltete Bibliothek oder in einen vorhandenen Ordner, der für Uploads geöffnet ist, und Sie sehen keine. Ein Administrator kann eine anlegen oder mit Ihnen teilen.",
 	"upload.dropZone": "Hinzuzufügende Dateien",
 	"upload.drop": "Dateien hier ablegen, um sie zu {library} hinzuzufügen, oder",
 	"upload.choose": "Dateien auswählen",
@@ -1647,6 +1647,7 @@ export const de: Record<MessageKey, string> = {
 	"libraries.organise.blocked.off": "Schalte zuerst das Ordnen für diese Bibliothek ein.",
 	"libraries.watch": "Diesen Ordner selbst durchsuchen, kurz nachdem sich Dateien darin ändern",
 	"libraries.writable": "GOtome darf hier Dateien ändern",
+	"libraries.upload": "Uploads in diesen Ordner annehmen, abgelegt nach dem Muster unten",
 	"libraries.unwritable": "Seit {when} kann GOtome nicht in diesen Ordner schreiben: {reason}. Bis beim Durchsuchen festgestellt wird, dass er wieder beschreibbar ist, werden Änderungen in der Zwischenzeit nur in GOtome gespeichert und nicht in die Dateien geschrieben, und nichts wird in den Papierkorb verschoben oder repariert. Ein mit :ro eingebundener Ordner ist schreibgeschützt, was auch immer diese Bibliothek sagt.",
 	"libraries.create": "Bibliothek hinzufügen",
 	"libraries.delete": "Entfernen",

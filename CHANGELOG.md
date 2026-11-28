@@ -6,6 +6,14 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A library that is an existing folder GOtome may write to can take uploads:
+  switch on **Take uploads into this folder** and **Add books** offers it.
+  Each file is read as it arrives and put where the library's pattern says,
+  without moving any file already there
+  ([Users and libraries](docs/users-and-libraries.md)).
+
 ## [0.28.0] - 2026-11-20
 
 ### Changed

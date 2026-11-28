@@ -343,9 +343,9 @@ export const en = {
 		"Each file is stored in the library and read there: the title, the authors and the cover come from the file itself. A file the library already has is not added twice.",
 	"upload.library": "Into the library",
 	"upload.none.admin":
-		"Books are added to a managed library, one whose folder GOtome arranges, and there is none yet.",
+		"Books are added to a managed library, one whose folder GOtome arranges, or to an existing folder that GOtome may write to and that is opened for uploads, and there is none yet.",
 	"upload.none.other":
-		"Books are added to a managed library, and there is none you may see. An administrator can add one or share one with you.",
+		"Books are added to a managed library or to an existing folder opened for uploads, and there is none you may see. An administrator can add one or share one with you.",
 	"upload.dropZone": "Files to add",
 	"upload.drop": "Drop files here to add them to {library}, or",
 	"upload.choose": "Choose files",
@@ -1629,6 +1629,7 @@ export const en = {
 	"libraries.organise.blocked.off": "Turn on organising for this library first.",
 	"libraries.watch": "Scan this folder by itself soon after files in it change",
 	"libraries.writable": "GOtome may change files here",
+	"libraries.upload": "Take uploads into this folder, placed by the pattern below",
 	"libraries.unwritable": "Since {when}, GOtome cannot write to this folder: {reason}. Until a scan finds it writable again, edits made meanwhile stay in GOtome without being written into the files, and nothing is moved to the trash or fixed. A folder mounted with :ro is read-only whatever this library says.",
 	"libraries.create": "Add the library",
 	"libraries.delete": "Remove",
