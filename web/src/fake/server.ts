@@ -581,6 +581,7 @@ export class FakeServer {
 			watch: true,
 			fulltext: true,
 			organiseEnabled: false,
+			uploadEnabled: false,
 			organisePattern: DEFAULT_ORGANISE_PATTERN,
 			visibility: "shared",
 			rootPath: `/data/libraries/${id}`,
@@ -1355,7 +1356,10 @@ export class FakeServer {
 		if (!library) {
 			return refuse(404, "not_found", "There is no such library.");
 		}
-		if (library.mode !== "managed") {
+		if (
+			library.mode !== "managed" &&
+			!(library.writable && library.uploadEnabled)
+		) {
 			return refuse(
 				409,
 				"conflict",
@@ -3439,6 +3443,14 @@ export class FakeServer {
 			if (body.writable === true && this.readOnlyFolders.includes(library.rootPath ?? "")) {
 				return invalid({
 					writable: `GOtome cannot write to ${library.rootPath}: read-only file system.`,
+				});
+			}
+			if (
+				body.uploadEnabled === true &&
+				(library.mode !== "external" || !(body.writable ?? library.writable))
+			) {
+				return invalid({
+					uploadEnabled: "Uploads need a library GOtome may write to.",
 				});
 			}
 			Object.assign(library, body);

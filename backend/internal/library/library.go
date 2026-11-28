@@ -94,6 +94,9 @@ type Library struct {
 	OrganiseEnabled bool `json:"organiseEnabled"`
 	// OrganisePattern is the pattern in use: the library's own or the default.
 	OrganisePattern string `json:"organisePattern"`
+	// UploadEnabled opens a writable external library to uploads (#577); a
+	// managed library always takes them.
+	UploadEnabled bool `json:"uploadEnabled"`
 }
 
 // Member is somebody who may see a private library.
@@ -133,6 +136,8 @@ type Changes struct {
 	OrganiseEnabled *bool
 	// OrganisePattern sets the pattern; an empty text is the default.
 	OrganisePattern *string
+	// UploadEnabled turns uploads into an external library on or off.
+	UploadEnabled *bool
 }
 
 // Service manages libraries.
@@ -275,6 +280,28 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, c Changes) (Library,
 	if len(fields) > 0 {
 		return Library{}, &ValidationError{Fields: fields}
 	}
+	if c.UploadEnabled != nil && *c.UploadEnabled {
+		cur, err := q.GetLibraryForUpload(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return Library{}, ErrNotFound
+		}
+		if err != nil {
+			return Library{}, err
+		}
+		writable := cur.Writable
+		if c.Writable != nil {
+			writable = *c.Writable
+		}
+		switch {
+		case cur.Mode != ModeExternal:
+			fields["uploadEnabled"] = "GOtome manages this library's folder, so it always takes uploads."
+		case !writable:
+			fields["uploadEnabled"] = "Uploads need a library GOtome may write to. Allow writing first."
+		}
+		if len(fields) > 0 {
+			return Library{}, &ValidationError{Fields: fields}
+		}
+	}
 	if c.Writable != nil && *c.Writable {
 		root, err := q.GetLibraryRoot(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -308,7 +335,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, c Changes) (Library,
 			}
 		}
 		var err error
-		row, err = q.UpdateLibrary(ctx, sqlc.UpdateLibraryParams{ID: id, Name: c.Name, Visibility: c.Visibility, Writable: c.Writable, JoinFormats: c.JoinFormats, Watch: c.Watch, Fulltext: c.Fulltext, OrganiseEnabled: c.OrganiseEnabled, OrganisePattern: c.OrganisePattern})
+		row, err = q.UpdateLibrary(ctx, sqlc.UpdateLibraryParams{ID: id, Name: c.Name, Visibility: c.Visibility, Writable: c.Writable, JoinFormats: c.JoinFormats, Watch: c.Watch, Fulltext: c.Fulltext, OrganiseEnabled: c.OrganiseEnabled, OrganisePattern: c.OrganisePattern, UploadEnabled: c.UploadEnabled})
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -486,7 +513,7 @@ func fromRow(row sqlc.Library) Library {
 	return Library{
 		ID: row.ID, Name: row.Name, RootPath: row.RootPath, Mode: row.Mode,
 		Writable: row.Writable, Visibility: row.Visibility, OwnerID: row.OwnerID, CreatedAt: row.CreatedAt,
-		UnwritableSince: row.UnwritableSince, UnwritableReason: deref(row.UnwritableReason), JoinFormats: row.JoinFormats, Watch: row.Watch, Fulltext: row.Fulltext, OrganiseEnabled: row.OrganiseEnabled, OrganisePattern: organise.PatternOr(row.OrganisePattern),
+		UnwritableSince: row.UnwritableSince, UnwritableReason: deref(row.UnwritableReason), JoinFormats: row.JoinFormats, Watch: row.Watch, Fulltext: row.Fulltext, OrganiseEnabled: row.OrganiseEnabled, OrganisePattern: organise.PatternOr(row.OrganisePattern), UploadEnabled: row.UploadEnabled,
 	}
 }
 

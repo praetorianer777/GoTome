@@ -72,9 +72,13 @@ export function OrganiseFiles({ library }: { library: Library }) {
 	const shown = preview.data;
 	const stale = shown !== undefined && shown.pattern !== pattern.trim();
 	const mayRun = !external || (library.writable && library.organiseEnabled);
+	const mayEdit = mayRun || (library.writable && library.uploadEnabled);
 
 	function ask(event: FormEvent) {
 		event.preventDefault();
+		if (!mayRun) {
+			return;
+		}
 		start.reset();
 		preview.mutate(pattern.trim());
 	}
@@ -118,7 +122,7 @@ export function OrganiseFiles({ library }: { library: Library }) {
 					{t("libraries.organise.needsWritable")}
 				</p>
 			)}
-			{mayRun && (
+			{mayEdit && (
 				<form onSubmit={ask} className="flex min-w-0 flex-col gap-2">
 					<label htmlFor={field} className="font-medium">
 						{t("libraries.organise.pattern")}
@@ -152,11 +156,13 @@ export function OrganiseFiles({ library }: { library: Library }) {
 						<p>{t("libraries.organise.brackets")}</p>
 					</div>
 					<div className="flex flex-wrap gap-2">
-						<button type="submit" disabled={preview.isPending} className={quietButton}>
-							{preview.isPending
-								? t("libraries.organise.previewing")
-								: t("libraries.organise.preview")}
-						</button>
+						{mayRun && (
+							<button type="submit" disabled={preview.isPending} className={quietButton}>
+								{preview.isPending
+									? t("libraries.organise.previewing")
+									: t("libraries.organise.preview")}
+							</button>
+						)}
 						<button
 							type="button"
 							onClick={save}

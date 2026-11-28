@@ -35,6 +35,7 @@ SET name       = COALESCE(sqlc.narg(name), name),
     watch      = COALESCE(sqlc.narg(watch), watch),
     fulltext   = COALESCE(sqlc.narg(fulltext), fulltext),
     organise_enabled = COALESCE(sqlc.narg(organise_enabled), organise_enabled),
+    upload_enabled = COALESCE(sqlc.narg(upload_enabled), upload_enabled),
     -- An empty text is the default pattern.
     organise_pattern = CASE WHEN sqlc.narg(organise_pattern)::text IS NULL THEN organise_pattern
                             ELSE NULLIF(sqlc.narg(organise_pattern)::text, '') END,
@@ -106,3 +107,6 @@ ON CONFLICT DO NOTHING;
 
 -- name: RemoveLibraryMember :execrows
 DELETE FROM library_members WHERE library_id = $1 AND user_id = $2;
+
+-- name: GetLibraryForUpload :one
+SELECT mode, writable FROM libraries WHERE id = $1;

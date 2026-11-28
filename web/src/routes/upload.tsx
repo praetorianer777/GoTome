@@ -31,7 +31,9 @@ const control =
 
 export function Upload({ user }: { user: CurrentUser }) {
 	const libraries = useQuery(librariesQuery);
-	const managed = (libraries.data ?? []).filter((l) => l.mode === "managed");
+	const managed = (libraries.data ?? []).filter(
+		(l) => l.mode === "managed" || (l.writable && l.uploadEnabled),
+	);
 	const [chosen, setChosen] = useState<string>();
 	const target = managed.find((l) => l.id === chosen) ?? managed[0];
 	const [items, setItems] = useState<Item[]>([]);

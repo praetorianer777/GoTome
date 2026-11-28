@@ -616,6 +616,7 @@ type Library struct {
 	Fulltext         bool
 	OrganiseEnabled  bool
 	OrganisePattern  *string
+	UploadEnabled    bool
 }
 
 type LibraryMember struct {

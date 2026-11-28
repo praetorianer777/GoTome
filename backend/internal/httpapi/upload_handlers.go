@@ -42,10 +42,10 @@ func (s *Server) uploadFile(w http.ResponseWriter, r *http.Request) error {
 	return s.storeUpload(w, r, lib, scope, user)
 }
 
-// storeUpload streams the multipart form's file into the managed library.
+// storeUpload streams the multipart form's file into the library.
 func (s *Server) storeUpload(w http.ResponseWriter, r *http.Request, lib library.Library, scope library.Scope, user *auth.User) error {
-	if lib.Mode != library.ModeManaged {
-		return ErrConflict("Books can only be uploaded into a managed library. Put files for an external library into its folder, and scan it.")
+	if lib.Mode != library.ModeManaged && !(lib.Writable && lib.UploadEnabled) {
+		return ErrConflict("Books can only be uploaded into a managed library, or an external one that GOtome may write to and an administrator has opened for uploads. Put files for any other into its folder, and scan it.")
 	}
 
 	// Refused before a byte of the file is read, when the length the request
@@ -78,6 +78,10 @@ func (s *Server) storeUpload(w http.ResponseWriter, r *http.Request, lib library
 	switch {
 	case errors.As(err, &over):
 		return uploadError(err)
+	case errors.Is(err, ingest.ErrUploadsOff):
+		return ErrConflict("This library does not take uploads.")
+	case errors.Is(err, ingest.ErrFolderReadOnly):
+		return folderReadOnly(err)
 	case errors.Is(err, ingest.ErrUnknownFormat):
 		return ErrValidation(map[string]string{"file": "GOtome does not read this kind of file. It takes " + knownFormats() + "."})
 	case errors.Is(err, ingest.ErrWrongContent):
