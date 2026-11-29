@@ -30,6 +30,17 @@ const STATUS_STYLES: Record<SystemCheck["status"], string> = {
 	failing: "bg-red-600",
 };
 
+const WARNING_KINDS = ["disk", "memory", "embedding", "parallel"];
+
+function checkMessage(message: string): string {
+	return message
+		.split("; ")
+		.map((part) =>
+			WARNING_KINDS.includes(part) ? t(`checks.warning.${part}` as MessageKey) : part,
+		)
+		.join("; ");
+}
+
 function checkValue(c: SystemCheck): string {
 	if (c.value === undefined) {
 		return "";
@@ -57,10 +68,10 @@ export function ChecksList() {
 			<h3 className="font-medium">{t("checks.title")}</h3>
 			<ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
 				{checks.data.checks.map((c) => (
-					<li key={c.name} className="flex items-baseline gap-2">
+					<li key={c.name} className="flex items-start gap-2">
 						<span
 							aria-hidden="true"
-							className={`mt-1.5 size-2.5 shrink-0 self-start rounded-full ${STATUS_STYLES[c.status]}`}
+							className={`mt-2 size-2.5 shrink-0 rounded-full ${STATUS_STYLES[c.status]}`}
 						/>
 						<span>
 							{checkName(c.name)}
@@ -71,7 +82,7 @@ export function ChecksList() {
 							</span>
 							{c.message && (
 								<span className="block text-sm text-slate-600 dark:text-slate-400">
-									{c.message}
+									{checkMessage(c.message)}
 								</span>
 							)}
 						</span>

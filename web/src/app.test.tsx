@@ -1117,6 +1117,26 @@ describe("libraries", () => {
 		expect(await nas.findByLabelText("Pattern")).toBeInTheDocument();
 	});
 
+	it("opens an external library to uploads only once it is writable", async () => {
+		const person = userEvent.setup();
+		server
+			.withAccount("Steve", "a long password")
+			.signedInAs("Steve")
+			.withLibrary("NAS", { mode: "external", writable: false, rootPath: "/books" });
+		renderApp("/admin/libraries");
+
+		const nas = within(await screen.findByRole("listitem", { name: "NAS" }));
+		const upload = nas.getByRole("checkbox", { name: /Take uploads into this folder/ });
+		expect(upload).toBeDisabled();
+
+		await person.click(nas.getByRole("checkbox", { name: "GOtome may change files here" }));
+		await waitFor(() => expect(server.libraries[0]?.writable).toBe(true));
+		await person.click(nas.getByRole("checkbox", { name: /Take uploads into this folder/ }));
+		await waitFor(() => expect(server.libraries[0]?.uploadEnabled).toBe(true));
+		expect(await nas.findByLabelText("Pattern")).toBeInTheDocument();
+		expect(nas.queryByRole("button", { name: /^Preview/ })).not.toBeInTheDocument();
+	});
+
 	it("shows a scan that is under way and one that failed", async () => {
 		const scan = {
 			id: "scan-1",
@@ -1587,6 +1607,22 @@ describe("uploads", () => {
 			await inBooks().findByRole("link", { name: /^Emma/ }),
 		).toBeInTheDocument();
 		expect(router.state.location.pathname).toBe("/");
+	});
+
+	it("offers an external library only while it is writable and opened for uploads", async () => {
+		server
+			.withAccount("Edith", "a long password", "editor")
+			.signedInAs("Edith")
+			.withLibrary("Archive", { mode: "external", writable: true, uploadEnabled: true })
+			.withLibrary("Closed", { mode: "external", writable: true });
+		renderApp("/upload");
+
+		expect(
+			await screen.findByText("Drop files here to add them to Archive, or"),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("combobox", { name: "Into the library" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("takes files dropped on the page, into the library chosen", async () => {
@@ -2987,6 +3023,7 @@ describe("jobs", () => {
 				attempt: 1,
 			}),
 			job(1, { kind: "auth.sweep_sessions", state: "completed", attempt: 1 }),
+			job(4, { kind: "kosync.hash_files", state: "completed", attempt: 1 }),
 		];
 		renderApp("/");
 
@@ -3004,6 +3041,12 @@ describe("jobs", () => {
 		expect(
 			list.getByRole("listitem", { name: "Clear away old sessions" }),
 		).toHaveTextContent("Done");
+
+		expect(
+			list.getByRole("listitem", {
+				name: "Work out the checksums KOReader matches books by",
+			}),
+		).toBeInTheDocument();
 
 		await person.click(
 			scan.getByRole("button", { name: "Try again: Scan Novels" }),
@@ -4708,7 +4751,7 @@ describe("reading statistics", () => {
 			screen.getByText(/estimated from the length of their text/),
 		).toBeInTheDocument();
 		expect(
-			screen.getByText(/2 finished, 1 different books/),
+			screen.getByText(/2 finished, 1 book/),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText("Completed without a date: 2, in no year"),

@@ -2,10 +2,12 @@ package dnb
 
 import (
 	"context"
+	"encoding/xml"
 	"errors"
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -398,5 +400,143 @@ func TestTheMediumIsReadFromTheCarrier(t *testing.T) {
 		if got := medium(c.carrier, c.media); got != c.want {
 			t.Errorf("medium(%q, %q) = %q, want %q", c.carrier, c.media, got, c.want)
 		}
+	}
+}
+
+func linked(idn, u string) string {
+	return marcRecord(`<controlfield tag="001">` + idn + `</controlfield>` +
+		field("020", " ", "a", "9783060614400") +
+		field("245", "0", "a", "Titel "+idn) +
+		field("856", "2", "q", "text/html", "u", u, "3", "Inhaltstext"))
+}
+
+// routed answers by address, and a 404 for any other.
+type routed struct {
+	answers map[string][]byte
+	asked   []string
+}
+
+func (r *routed) Get(_ context.Context, req metadata.Request) ([]byte, error) {
+	r.asked = append(r.asked, req.URL)
+	if a, ok := r.answers[req.URL]; ok {
+		return a, nil
+	}
+	return nil, metadata.ErrNotFound
+}
+
+// sruAnswers answers every SRU request with one answer and every other with
+// a short text.
+type sruAnswers struct {
+	answer []byte
+	asked  []string
+}
+
+func (s *sruAnswers) Get(_ context.Context, r metadata.Request) ([]byte, error) {
+	s.asked = append(s.asked, r.URL)
+	if strings.HasPrefix(r.URL, endpoint) {
+		return s.answer, nil
+	}
+	return []byte("<p>Text</p>"), nil
+}
+
+func TestOnlyTheDNBsOwnInhaltstextIsLinked(t *testing.T) {
+	const good = "https://services.dnb.de/plus/idn/1/blurb/"
+	for _, u := range []string{
+		"http://services.dnb.de/plus/idn/2/blurb/",
+		"https://example.com/plus/idn/3/blurb/",
+		"https://services.dnb.de.example.com/blurb/",
+		"https://services.dnb.de:8443/blurb/",
+		"https://127.0.0.1/blurb/",
+	} {
+		m := marc{Data: []datafield{{Tag: "856", Subs: []subfield{{"u", u}, {"3", "Inhaltstext"}}}}}
+		if got := m.blurb(); got != "" {
+			t.Errorf("blurb(%s) = %q", u, got)
+		}
+	}
+	m := marc{Data: []datafield{
+		{Tag: "856", Subs: []subfield{{"u", good}, {"3", "Cover"}}},
+		{Tag: "856", Subs: []subfield{{"u", good}, {"3", "Inhaltstext"}}},
+	}}
+	if got := m.blurb(); got != good {
+		t.Errorf("blurb = %q", got)
+	}
+}
+
+func TestLookupTakesTheDescriptionFromTheInhaltstext(t *testing.T) {
+	w := &routed{answers: map[string][]byte{
+		"https://services.dnb.de/plus/idn/1/blurb/": []byte("<p>Ein <b>Text</b>.</p>\n"),
+	}}
+	w.answers[endpoint+"?"+url.Values{
+		"version": {"1.1"}, "operation": {"searchRetrieve"}, "query": {"num=9783060614400"},
+		"recordSchema": {"MARC21-xml"}, "maximumRecords": {"5"},
+	}.Encode()] = sru(linked("1", "https://services.dnb.de/plus/idn/1/blurb/"), linked("2", "https://services.dnb.de/plus/idn/2/blurb/"))
+	got, err := New().Lookup(context.Background(), w, catalog.Identifier{Type: catalog.IDISBN, Value: "9783060614400"})
+	if err != nil || len(got) != 2 {
+		t.Fatalf("Lookup = %+v, %v", got, err)
+	}
+	if got[0].Description != "Ein Text." {
+		t.Errorf("description = %q", got[0].Description)
+	}
+	if got[1].Description != "" {
+		t.Errorf("a 404 left %q", got[1].Description)
+	}
+}
+
+func TestSearchAsksTheInhaltstextOfTheFirstRecordsOnly(t *testing.T) {
+	var records []string
+	for i := range maxBlurbs + 2 {
+		idn := strconv.Itoa(i + 1)
+		records = append(records, linked(idn, "https://services.dnb.de/plus/idn/"+idn+"/blurb/"))
+	}
+	w := &sruAnswers{answer: sru(records...)}
+	got, err := New().Search(context.Background(), w, metadata.Query{Title: "Titel"})
+	if err != nil || len(got) != maxBlurbs+2 {
+		t.Fatalf("Search = %d records, %v", len(got), err)
+	}
+	if blurbs := len(w.asked) - 1; blurbs != maxBlurbs {
+		t.Errorf("%d texts asked: %v", blurbs, w.asked)
+	}
+}
+
+func TestListingsAskNoInhaltstext(t *testing.T) {
+	w := &sruAnswers{answer: sru(linked("1", "https://services.dnb.de/plus/idn/1/blurb/"))}
+	if _, err := New().BySeries(context.Background(), w, "Titel 1"); err != nil {
+		t.Fatal(err)
+	}
+	if len(w.asked) != 1 {
+		t.Errorf("asked %v", w.asked)
+	}
+}
+
+func TestTheInhaltstextIsReadAsRecorded(t *testing.T) {
+	w := web()
+	body, err := w.Get(context.Background(), metadata.Request{URL: endpoint + "?maximumRecords=100&operation=searchRetrieve&query=per%3D%22Theodor+Fontane%22+and+jhr%3E%3D2025&recordSchema=MARC21-xml&version=1.1"})
+	recorded(t, err)
+	var answer response
+	if err := xml.Unmarshal(body, &answer); err != nil {
+		t.Fatal(err)
+	}
+	var records []metadata.Record
+	blurbs := map[string]string{}
+	for _, m := range answer.Records {
+		if r := m.record(); r.ID == "1422209784" {
+			records = append(records, r)
+			blurbs[r.ID] = m.blurb()
+		}
+	}
+	if len(records) != 1 || blurbs["1422209784"] == "" {
+		t.Fatalf("the record with a link is not in the answer: %v", blurbs)
+	}
+	recorded(t, describe(context.Background(), w, records, blurbs))
+	if !strings.Contains(records[0].Description, "Beispieltext") || strings.ContainsAny(records[0].Description, "<>") {
+		t.Errorf("description = %q", records[0].Description)
+	}
+}
+
+func TestLookupDescribesAsRecorded(t *testing.T) {
+	got, err := New().Lookup(context.Background(), web(), catalog.Identifier{Type: catalog.IDISBN, Value: "9783060614400"})
+	recorded(t, err)
+	if len(got) == 0 || got[0].Description == "" {
+		t.Errorf("Lookup = %+v", got)
 	}
 }

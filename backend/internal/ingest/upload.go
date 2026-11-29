@@ -24,6 +24,7 @@ import (
 	"github.com/praetorianer777/gotome/backend/internal/db/sqlc"
 	"github.com/praetorianer777/gotome/backend/internal/jobs"
 	"github.com/praetorianer777/gotome/backend/internal/library"
+	"github.com/praetorianer777/gotome/backend/internal/organise"
 )
 
 // What became of an upload.
@@ -35,9 +36,9 @@ const (
 )
 
 var (
-	// ErrNotManaged is an upload into a library GOtome does not arrange.
-	// External libraries are only ever read.
-	ErrNotManaged = errors.New("uploads go into managed libraries only")
+	// ErrUploadsOff is an upload into a library that does not take them: an
+	// external one that is read-only or has not been opened for uploads.
+	ErrUploadsOff = errors.New("uploads are not open for this library")
 	// ErrUploadTooLarge is an upload larger than Service.UploadLimit.
 	ErrUploadTooLarge = errors.New("the file is larger than an upload may be")
 	// ErrUnknownFormat is a file whose name does not end in a format GOtome
@@ -119,9 +120,12 @@ type Uploaded struct {
 	FileID *uuid.UUID `json:"fileId,omitempty"`
 }
 
-// Upload stores a file somebody sends into a managed library and adds it to
-// the catalogue. It lands in a folder named after the book the file name
-// suggests, with the other formats and parts of that book. A file whose
+// Upload stores a file somebody sends into a library and adds it to the
+// catalogue. In a managed library it lands in a folder named after the book
+// the file name suggests, with the other formats and parts of that book. In
+// an external one that is writable and opened for uploads (#577) the staged
+// file is read and put where the library's pattern says, or under its own
+// name at the root where it says too little; nothing existing moves. A file whose
 // exact bytes the uploader can already see in any library is not stored
 // again. A file that would take the uploader past their quota is refused
 // with a *QuotaError, one whose content is not the format its name says
@@ -131,8 +135,9 @@ type Uploaded struct {
 // place in the same transaction that records it, so an upload that fails or
 // is cut off leaves nothing in the library.
 func (s *Service) Upload(ctx context.Context, lib library.Library, scope library.Scope, name string, body io.Reader) (Uploaded, error) {
-	if lib.Mode != library.ModeManaged {
-		return Uploaded{}, ErrNotManaged
+	external := lib.Mode != library.ModeManaged
+	if external && !(lib.Writable && lib.UploadEnabled) {
+		return Uploaded{}, ErrUploadsOff
 	}
 	stem, format := splitName(name)
 	if _, ok := catalog.KindOf(format); !ok {
@@ -141,12 +146,12 @@ func (s *Service) Upload(ctx context.Context, lib library.Library, scope library
 
 	staging := filepath.Join(lib.RootPath, stagingFolder)
 	if err := os.MkdirAll(staging, 0o750); err != nil {
-		return Uploaded{}, err
+		return Uploaded{}, s.noteUnwritable(ctx, folderError(lib.ID, lib.RootPath, err))
 	}
 	s.clearStale(staging)
 	tmp, err := os.CreateTemp(staging, "*.part")
 	if err != nil {
-		return Uploaded{}, err
+		return Uploaded{}, s.noteUnwritable(ctx, folderError(lib.ID, lib.RootPath, err))
 	}
 	staged := tmp.Name()
 	defer os.Remove(staged)
@@ -184,8 +189,14 @@ func (s *Service) Upload(ctx context.Context, lib library.Library, scope library
 	}
 	sum := h.Sum(nil)
 
+	var layout organise.Layout
+	if external {
+		layout = stagedLayout(ctx, lib, staged, stem, format)
+	}
+
 	var out Uploaded
 	var placed string
+	var made []string
 	err = db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := sqlc.New(tx)
 		if err := q.HoldLibrary(ctx, lib.ID); err != nil {
@@ -220,8 +231,14 @@ func (s *Service) Upload(ctx context.Context, lib library.Library, scope library
 			return &QuotaError{Storage: st}
 		}
 
-		folder := folderFor(stem, format)
-		relPath, err := freePath(ctx, q, lib, folder, stem, format)
+		var folder, relPath string
+		if external {
+			relPath, err = freeLayoutPath(ctx, q, lib, layout)
+			folder = unitOf(relPath)
+		} else {
+			folder = folderFor(stem, format)
+			relPath, err = freePath(ctx, q, lib, folder, stem, format)
+		}
 		if err != nil {
 			return err
 		}
@@ -251,11 +268,13 @@ func (s *Service) Upload(ctx context.Context, lib library.Library, scope library
 
 		// Last, so that nothing after it can fail but the commit.
 		full := filepath.Join(lib.RootPath, filepath.FromSlash(relPath))
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			return err
+		made, err = mkdirTracked(filepath.Dir(full))
+		if err != nil {
+			return folderError(lib.ID, lib.RootPath, err)
 		}
 		if err := os.Rename(staged, full); err != nil {
-			return err
+			removeFolders(made)
+			return folderError(lib.ID, lib.RootPath, err)
 		}
 		placed = full
 		out = Uploaded{Outcome: UploadAdded, BookID: bookID, LibraryID: lib.ID, Title: title, FileID: &fileID}
@@ -267,10 +286,10 @@ func (s *Service) Upload(ctx context.Context, lib library.Library, scope library
 		if rmErr := os.Remove(placed); rmErr != nil {
 			s.log.Error("upload: cannot take back a file whose record failed", "path", placed, "error", rmErr)
 		}
-		_ = os.Remove(filepath.Dir(placed))
+		removeFolders(made)
 	}
 	if err != nil {
-		return Uploaded{}, err
+		return Uploaded{}, s.noteUnwritable(ctx, err)
 	}
 	return out, nil
 }

@@ -21,13 +21,17 @@ export function Cover({
 	const src = coverUrl(book, size);
 	if (src) {
 		return (
-			<img
-				src={src}
-				alt={named ? t("book.cover", { title: book.title }) : ""}
-				loading="lazy"
-				decoding="async"
-				className={`aspect-[2/3] w-full rounded-[3px] bg-slate-200 object-cover shadow-book dark:bg-slate-800 ${className}`}
-			/>
+			<div
+				className={`relative aspect-[2/3] w-full overflow-hidden rounded-[3px] bg-slate-200 shadow-book dark:bg-slate-800 ${className}`}
+			>
+				<img
+					src={src}
+					alt={named ? t("book.cover", { title: book.title }) : ""}
+					loading="lazy"
+					decoding="async"
+					className="absolute inset-0 size-full object-cover"
+				/>
+			</div>
 		);
 	}
 	return (

@@ -50,7 +50,8 @@ NOTES="$(awk '
 [[ -n "$NOTES" ]] || die "CHANGELOG.md lists nothing under Unreleased; a release needs notes"
 
 # ── The version ──────────────────────────────────────────
-LAST_TAG="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+# Only release tags: vendor-* tags hold build mirrors, not versions.
+LAST_TAG="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
 
 # bump_of_changes: major, minor or patch for what was merged since the last
 # tag, with the reason on stderr. A feature is minor and anything else patch;

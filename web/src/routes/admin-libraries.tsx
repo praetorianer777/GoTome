@@ -238,6 +238,22 @@ function LibraryRow({ library }: { library: Library }) {
 						<span>{t("libraries.writable")}</span>
 					</label>
 				)}
+				{external && (
+					<label className="flex min-h-6 items-center gap-2">
+						<input
+							type="checkbox"
+							checked={library.uploadEnabled}
+							disabled={update.isPending || !library.writable}
+							onChange={(e) =>
+								update.mutate({
+									id: library.id,
+									changes: { uploadEnabled: e.target.checked },
+								})
+							}
+						/>
+						<span>{t("libraries.upload")}</span>
+					</label>
+				)}
 				<div className="ml-auto flex items-center gap-2">
 					{confirming ? (
 						<>
@@ -269,6 +285,11 @@ function LibraryRow({ library }: { library: Library }) {
 					)}
 				</div>
 			</div>
+			{errors.uploadEnabled && (
+				<p role="alert" className="text-sm text-red-700 dark:text-red-300">
+					{errors.uploadEnabled}
+				</p>
+			)}
 			{errors.writable && (
 				<p role="alert" className="text-sm text-red-700 dark:text-red-300">
 					{errors.writable}

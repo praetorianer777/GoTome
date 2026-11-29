@@ -18814,6 +18814,9 @@
             "type": "string",
             "format": "date-time"
           },
+          "uploadEnabled": {
+            "type": "boolean"
+          },
           "visibility": {
             "type": "string"
           },
@@ -18834,6 +18837,7 @@
           "fulltext",
           "organiseEnabled",
           "organisePattern",
+          "uploadEnabled",
           "visibility",
           "createdAt",
           "filesPending",
@@ -21897,6 +21901,9 @@
           },
           "organisePattern": {
             "type": "string"
+          },
+          "uploadEnabled": {
+            "type": "boolean"
           },
           "visibility": {
             "type": "string"

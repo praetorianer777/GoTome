@@ -100,27 +100,35 @@ func seriesNumber(i *float64) string {
 }
 
 func valuesOf(f sqlc.ListOrganiseFilesRow) organise.Values {
-	v := organise.Values{
-		"author": f.Author, "author_sort": f.AuthorSort, "title": f.Title, "series": f.Series,
-		"series_index": "", "language": "", "year": "", "ext": extensionOf(f),
+	year := ""
+	if f.PublishedOn != nil {
+		year = strconv.Itoa(f.PublishedOn.Year())
 	}
-	if f.Author == "" {
+	language := ""
+	if f.Language != nil {
+		language = *f.Language
+	}
+	return organiseValues(f.Author, f.AuthorSort, f.Title, f.Series, f.SeriesIndex, language, year, extensionOf(f))
+}
+
+// organiseValues is what a pattern is rendered from, with the stand-ins for
+// an author or a title that is not known.
+func organiseValues(author, authorSort, title, series string, seriesIndex *float64, language, year, ext string) organise.Values {
+	v := organise.Values{
+		"author": author, "author_sort": authorSort, "title": title, "series": series,
+		"series_index": "", "language": language, "year": year, "ext": ext,
+	}
+	if author == "" {
 		v["author"] = "Unknown author"
 	}
-	if f.AuthorSort == "" {
+	if authorSort == "" {
 		v["author_sort"] = v["author"]
 	}
-	if strings.TrimSpace(f.Title) == "" {
+	if strings.TrimSpace(title) == "" {
 		v["title"] = "Untitled"
 	}
-	if f.Series != "" {
-		v["series_index"] = seriesNumber(f.SeriesIndex)
-	}
-	if f.Language != nil {
-		v["language"] = *f.Language
-	}
-	if f.PublishedOn != nil {
-		v["year"] = strconv.Itoa(f.PublishedOn.Year())
+	if series != "" {
+		v["series_index"] = seriesNumber(seriesIndex)
 	}
 	return v
 }

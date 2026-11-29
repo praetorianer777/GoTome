@@ -12,7 +12,7 @@ sources on the internet. Nothing a person typed is ever overwritten.
 | [CrossRef](https://www.crossref.org) | `crossref` | none; a contact address helps | Scholarly books and papers, by DOI or ISBN. Set `metadata.contactEmail`: CrossRef serves requests that name one faster. |
 | [Hardcover](https://hardcover.app) | `hardcover` | `metadata.hardcoverToken` | Current fiction, series and their order, the books of an author or a series. Without a token it is not asked. |
 | [Google Books](https://books.google.com) | `google` | optional: `metadata.googleBooksKey` | Descriptions, page counts and publication dates, by ISBN, title and author. Works without a key within Google's small anonymous quota; a key raises it. When the quota is used up the source is left alone for the time Google names (or a minute), and lookups wait and go on rather than fail. |
-| [Deutsche Nationalbibliothek](https://www.dnb.de) | `dnb` | none | Books in German, by ISBN, title and author; the books of an author or a series, including titles announced by publishers with the month they are due. Not asked unless `metadata.providers` names it. |
+| [Deutsche Nationalbibliothek](https://www.dnb.de) | `dnb` | none | Books in German, by ISBN, title and author; the books of an author or a series, including titles announced by publishers with the month they are due. Descriptions come from the publisher's Inhaltstext where the record links one (asked for a lookup by ISBN and for the first three results of a search). Not asked unless `metadata.providers` names it. |
 
 To get a Hardcover token: sign in at hardcover.app, open the account
 settings, **API**, and copy the token. Paste it into **Hardcover API

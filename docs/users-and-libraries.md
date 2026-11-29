@@ -133,7 +133,7 @@ in the API.
 | | Managed by GOtome | An existing folder |
 |---|---|---|
 | Where | `/data/libraries/<id>` in the data volume, or a path you give | a folder mounted into the app container |
-| How books arrive | uploads (**Add books**) | you put files into the folder; the next scan finds them |
+| How books arrive | uploads (**Add books**) | you put files into the folder and the next scan finds them, or, with **Take uploads into this folder**, uploads (**Add books**) |
 | Arranged by | GOtome: a folder per book, named after it | you |
 | GOtome writes there | always | only with **GOtome may change files here**, and a mount without `:ro` |
 | In a backup | yes | no: back up the folder yourself |
@@ -187,6 +187,17 @@ A merge never crosses libraries, as a file stays in its library's folder.
 For an ebook and an audiobook of two libraries the Duplicates page offers
 **Link as ebook and audiobook** instead: the two stay two books, and each
 one's page lists the other under "Also as".
+
+With **Take uploads into this folder** on (only for an existing folder
+GOtome may change files in), **Add books** offers the library too. An
+upload is read as it arrives and put where the library's pattern says (the
+one under **Organise files**, whether or not organising is switched on), for
+example `Author/Title.epub`; a name already taken gets a number, and
+folders the pattern needs are made. A file that says no title goes under its
+own cleaned name at the top of the folder. Files already there are never
+moved by an upload. If the folder cannot be written, the upload is refused
+and the library is marked as unwritable. Turning **GOtome may change files
+here** off stops uploads without clearing the switch.
 
 Without that permission GOtome only reads: a file that disappears from
 the folder is marked missing, and nothing on disk is moved, renamed or

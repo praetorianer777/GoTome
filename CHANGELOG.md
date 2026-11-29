@@ -6,6 +6,28 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A library that is an existing folder GOtome may write to can take uploads:
+  switch on **Take uploads into this folder** and **Add books** offers it.
+  Each file is read as it arrives and put where the library's pattern says,
+  without moving any file already there
+  ([Users and libraries](docs/users-and-libraries.md)).
+
+### Changed
+
+- A book looked up at the German National Library now gets its description
+  from the publisher's Inhaltstext where there is one.
+
+### Fixed
+
+- The book page lines up again: status, rating and dates sit in columns,
+  Files and Details are boxes of one height, a file's checks for e-readers
+  run the box's width, and small covers fill their frame.
+- "Repair the chapter files" now also repairs a chapter file that holds a
+  control character XML forbids, as some converters leave behind; it used
+  to answer that there was nothing to fix.
+
 ## [0.28.0] - 2026-11-20
 
 ### Changed

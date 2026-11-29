@@ -5342,6 +5342,7 @@ export interface components {
             unwritableReason?: string;
             /** Format: date-time */
             unwritableSince?: string;
+            uploadEnabled: boolean;
             visibility: string;
             watch: boolean;
             writable: boolean;
@@ -6180,6 +6181,7 @@ export interface components {
             name?: string;
             organiseEnabled?: boolean;
             organisePattern?: string;
+            uploadEnabled?: boolean;
             visibility?: string;
             watch?: boolean;
             writable?: boolean;

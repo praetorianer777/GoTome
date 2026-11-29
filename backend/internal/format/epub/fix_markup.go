@@ -75,6 +75,7 @@ func reserialize(data []byte) ([]byte, bool) {
 	if err != nil {
 		return nil, false
 	}
+	dropForbiddenIn(root)
 	for n := root.FirstChild; n != nil; n = n.NextSibling {
 		if n.Type != html.ElementNode || n.DataAtom != atom.Html {
 			continue
@@ -100,6 +101,21 @@ func reserialize(data []byte) ([]byte, bool) {
 		return nil, false
 	}
 	return out.Bytes(), true
+}
+
+// dropForbiddenIn leaves the characters XML does not allow out of the
+// text, comments and attribute values of a tree, whether they were written
+// as they are or as character references.
+func dropForbiddenIn(n *html.Node) {
+	if n.Type == html.TextNode || n.Type == html.CommentNode {
+		n.Data = dropForbidden(n.Data)
+	}
+	for i := range n.Attr {
+		n.Attr[i].Val = dropForbidden(n.Attr[i].Val)
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		dropForbiddenIn(c)
+	}
 }
 
 // expandSelfClosing writes an element other than a void one that is

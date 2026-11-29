@@ -488,8 +488,10 @@ The hook has its own tests in `.claude/hooks/tests/`; run them after changing a 
 
 ## Uploads
 
-- `ingest.Service.Upload` is the one writer into a library, and only into a
-  managed one. The file is streamed into `<library>/.uploads/` (the scan skips
+- `ingest.Service.Upload` is the one writer into a library: a managed one,
+  or an external one that is `writable` with `libraries.upload_enabled`
+  (#577), where the staged file is read with its extractor and placed by
+  the library's organise pattern (`stagedLayout`), moving no other file. The file is streamed into `<library>/.uploads/` (the scan skips
   dot folders), hashed on the way, and moved into place by a rename inside the
   transaction that records it; a failed commit takes the file back out. An
   interrupted upload leaves only a staged part, removed at once or, after a
@@ -576,7 +578,9 @@ The hook has its own tests in `.claude/hooks/tests/`; run them after changing a 
   links only libc, so zlib-compressed `moov` boxes and ID3 frames are not read.
   The toolchain image copies the same programs (`mk/ffmpeg.mk`). The source lies
   in the git-ignored `deploy/vendor`, which `make ffmpeg-fetch` fills once (the
-  owner runs it; a worktree links the main checkout's; CI fetches it). As it
+  owner runs it; a worktree links the main checkout's; CI fetches it, from
+  ffmpeg.org or, as that turns runners away at times, from the release
+  `vendor-ffmpeg-<version>` of this repository, which a new pin needs too). As it
   cannot encode, the tests read the files of `ingest/testdata/audio`, made
   under Debian's full FFmpeg by `make-files.sh`. Its `reference.json` is what
   came of them there; `gotome audio-check`, in `make stack-check`, and
@@ -1388,8 +1392,9 @@ The hook has its own tests in `.claude/hooks/tests/`; run them after changing a 
   (`mk/onnxruntime.mk` reads them); the archives for both architectures lie in
   the git-ignored `deploy/vendor`, which `make onnxruntime-fetch` fills once
   (the owner runs it; it writes into the main checkout's, and a worktree links
-  from there; CI fetches them with retries and caches them with FFmpeg's
-  source). The image build asks nobody: no `ADD` of a URL, and `up`,
+  from there; CI fetches them with retries, falling back to the release
+  `vendor-onnxruntime-<version>` of this repository, and caches them with
+  FFmpeg's source). The image build asks nobody: no `ADD` of a URL, and `up`,
   `stack-up` and `upgrade-test` need `onnxruntime-source` first. Nothing of it is needed to build or test: the binding
   carries its headers, and a build without cgo answers that it has none.
 - The model is not in the image. `Fetch` puts its files under

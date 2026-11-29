@@ -35,6 +35,37 @@ const STATES: Record<string, MessageKey> = {
 	discarded: "jobs.state.failed",
 };
 
+const PLAIN_KINDS: Record<string, MessageKey> = {
+	"bulk.change": "jobs.kind.bulk",
+	"calibre.import": "jobs.kind.calibreImport",
+	"curation.auto_cleanup": "jobs.kind.autoCleanup",
+	"curation.auto_matches": "jobs.kind.autoMatches",
+	"curation.daily": "jobs.kind.curationDaily",
+	"curation.undo_run": "jobs.kind.undoRun",
+	"deliveries.sync_sources": "jobs.kind.syncSources",
+	"devicecopy.make": "jobs.kind.deviceCopyMake",
+	"devicecopy.trim": "jobs.kind.deviceCopyTrim",
+	"duplicates.daily": "jobs.kind.duplicatesDaily",
+	"duplicates.run": "jobs.kind.duplicatesRun",
+	"enrich.text_isbn_lookups": "jobs.kind.textIsbn",
+	"genres.adapt": "jobs.kind.genresAdapt",
+	"genres.suggest_books": "jobs.kind.genresSuggest",
+	"ingest.join_formats": "jobs.kind.joinFormats",
+	"ingest.join_placeholders": "jobs.kind.joinPlaceholders",
+	"ingest.organise_files": "jobs.kind.organise",
+	"kosync.hash_files": "jobs.kind.kosyncHash",
+	"metadata.auto_learn": "jobs.kind.autoLearn",
+	"metadata.match_run": "jobs.kind.matchRun",
+	"readimport.run": "jobs.kind.readImport",
+	"recommendations.discover": "jobs.kind.discover",
+	"releases.fetch_feeds": "jobs.kind.fetchFeeds",
+	"releases.poll": "jobs.kind.pollReleases",
+	"similar.remove_models": "jobs.kind.removeModels",
+	"updates.check": "jobs.kind.updatesCheck",
+	"webhooks.deliver": "jobs.kind.webhookDeliver",
+	"webhooks.trim": "jobs.kind.webhookTrim",
+};
+
 /** What a job does, in words. */
 function describe(job: Job): string {
 	switch (job.kind) {
@@ -77,7 +108,8 @@ function describe(job: Job): string {
 		case "notify.flush_events":
 			return t("jobs.kind.notify");
 	}
-	return job.kind;
+	const plain = PLAIN_KINDS[job.kind];
+	return plain ? t(plain) : job.kind;
 }
 
 export function Jobs() {

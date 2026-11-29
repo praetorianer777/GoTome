@@ -31,9 +31,12 @@ type libraryResponse struct {
 	// only when this is on.
 	OrganiseEnabled bool `json:"organiseEnabled"`
 	// OrganisePattern is the pattern the library's files are named by.
-	OrganisePattern string    `json:"organisePattern"`
-	Visibility      string    `json:"visibility"`
-	CreatedAt       time.Time `json:"createdAt"`
+	OrganisePattern string `json:"organisePattern"`
+	// UploadEnabled: an external writable library takes uploads, placed by
+	// the pattern. A managed library always does.
+	UploadEnabled bool      `json:"uploadEnabled"`
+	Visibility    string    `json:"visibility"`
+	CreatedAt     time.Time `json:"createdAt"`
 	// RootPath and OwnerID are for those who manage storage. Where the files
 	// lie on the server is nothing a reader needs to be told.
 	RootPath *string    `json:"rootPath,omitempty"`
@@ -115,13 +118,15 @@ type updateLibraryRequest struct {
 	OrganiseEnabled *bool `json:"organiseEnabled,omitempty"`
 	// OrganisePattern names the files of the library; empty is the default.
 	OrganisePattern *string `json:"organisePattern,omitempty"`
+	// UploadEnabled opens an external writable library to uploads.
+	UploadEnabled *bool `json:"uploadEnabled,omitempty"`
 }
 
 func toLibraryResponse(l library.Library, viewer *auth.User, scans scanState) libraryResponse {
 	out := libraryResponse{
 		ID: l.ID, Name: l.Name, Mode: l.Mode, Writable: l.Writable,
 		Visibility: l.Visibility, CreatedAt: l.CreatedAt, FilesPending: scans.pending[l.ID],
-		FilesFailed: scans.failed[l.ID], JoinFormats: l.JoinFormats, Watch: l.Watch, Fulltext: l.Fulltext, OrganiseEnabled: l.OrganiseEnabled, OrganisePattern: l.OrganisePattern, UnwritableSince: l.UnwritableSince, UnwritableReason: l.UnwritableReason,
+		FilesFailed: scans.failed[l.ID], JoinFormats: l.JoinFormats, Watch: l.Watch, Fulltext: l.Fulltext, OrganiseEnabled: l.OrganiseEnabled, OrganisePattern: l.OrganisePattern, UploadEnabled: l.UploadEnabled, UnwritableSince: l.UnwritableSince, UnwritableReason: l.UnwritableReason,
 	}
 	if scan, ok := scans.latest[l.ID]; ok {
 		out.LastScan = &scan
@@ -253,7 +258,7 @@ func (s *Server) updateLibrary(w http.ResponseWriter, r *http.Request) error {
 	if err := decodeJSON(w, r, &req); err != nil {
 		return err
 	}
-	l, err := s.Libraries.Update(r.Context(), id, library.Changes{Name: req.Name, Visibility: req.Visibility, Writable: req.Writable, JoinFormats: req.JoinFormats, Watch: req.Watch, Fulltext: req.Fulltext, OrganiseEnabled: req.OrganiseEnabled, OrganisePattern: req.OrganisePattern})
+	l, err := s.Libraries.Update(r.Context(), id, library.Changes{Name: req.Name, Visibility: req.Visibility, Writable: req.Writable, JoinFormats: req.JoinFormats, Watch: req.Watch, Fulltext: req.Fulltext, OrganiseEnabled: req.OrganiseEnabled, OrganisePattern: req.OrganisePattern, UploadEnabled: req.UploadEnabled})
 	if err != nil {
 		return libraryError(err)
 	}
