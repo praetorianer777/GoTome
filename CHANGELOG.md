@@ -6,6 +6,8 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-11-29
+
 ### Added
 
 - A library that is an existing folder GOtome may write to can take uploads:
