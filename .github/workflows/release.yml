@@ -6,7 +6,7 @@ name: Release
 # carries and the app's APK, which installed apps update themselves from.
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]*"]
 
 permissions:
   contents: read

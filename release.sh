@@ -51,7 +51,7 @@ NOTES="$(awk '
 
 # ── The version ──────────────────────────────────────────
 # Only release tags: vendor-* tags hold build mirrors, not versions.
-LAST_TAG="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
+LAST_TAG="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)"
 
 # bump_of_changes: major, minor or patch for what was merged since the last
 # tag, with the reason on stderr. A feature is minor and anything else patch;
