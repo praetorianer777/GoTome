@@ -6,6 +6,8 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-02
+
 ### Fixed
 
 - A Kobo reader no longer asks, each time a book is opened, whether to go to
