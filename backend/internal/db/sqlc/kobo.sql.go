@@ -59,6 +59,27 @@ func (q *Queries) ForgetKoboTags(ctx context.Context, deviceID uuid.UUID) error 
 	return err
 }
 
+const getKoboBookmark = `-- name: GetKoboBookmark :one
+SELECT progress_at, state FROM kobo_bookmarks WHERE device_id = $1 AND book_id = $2
+`
+
+type GetKoboBookmarkParams struct {
+	DeviceID uuid.UUID
+	BookID   uuid.UUID
+}
+
+type GetKoboBookmarkRow struct {
+	ProgressAt time.Time
+	State      []byte
+}
+
+func (q *Queries) GetKoboBookmark(ctx context.Context, arg GetKoboBookmarkParams) (GetKoboBookmarkRow, error) {
+	row := q.db.QueryRow(ctx, getKoboBookmark, arg.DeviceID, arg.BookID)
+	var i GetKoboBookmarkRow
+	err := row.Scan(&i.ProgressAt, &i.State)
+	return i, err
+}
+
 const listKoboBooks = `-- name: ListKoboBooks :many
 SELECT book_id, synced_at, progress_at FROM kobo_books WHERE device_id = $1
 `
@@ -210,6 +231,30 @@ func (q *Queries) PutKoboBook(ctx context.Context, arg PutKoboBookParams) error 
 		arg.BookID,
 		arg.SyncedAt,
 		arg.ProgressAt,
+	)
+	return err
+}
+
+const putKoboBookmark = `-- name: PutKoboBookmark :exec
+INSERT INTO kobo_bookmarks (device_id, book_id, progress_at, state)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (device_id, book_id) DO UPDATE
+SET progress_at = EXCLUDED.progress_at, state = EXCLUDED.state
+`
+
+type PutKoboBookmarkParams struct {
+	DeviceID   uuid.UUID
+	BookID     uuid.UUID
+	ProgressAt time.Time
+	State      []byte
+}
+
+func (q *Queries) PutKoboBookmark(ctx context.Context, arg PutKoboBookmarkParams) error {
+	_, err := q.db.Exec(ctx, putKoboBookmark,
+		arg.DeviceID,
+		arg.BookID,
+		arg.ProgressAt,
+		arg.State,
 	)
 	return err
 }

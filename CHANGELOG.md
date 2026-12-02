@@ -6,6 +6,12 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A Kobo reader no longer asks, each time a book is opened, whether to go to
+  the place read on another device when only that reader has read it. It is
+  told of its own place as it sent it, with its exact position.
+
 ## [0.29.0] - 2026-11-29
 
 ### Added

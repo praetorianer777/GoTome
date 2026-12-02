@@ -5254,22 +5254,28 @@ export interface components {
             maxBytes: number;
             sender?: string;
         };
+        KoboBookmark: {
+            ContentSourceProgressPercent?: number;
+            LastModified: string;
+            Location?: components["schemas"]["KoboLocation"];
+            ProgressPercent?: number;
+        };
+        KoboLocation: {
+            Source: string;
+            Type: string;
+            Value: string;
+        };
         KoboResult: {
             Result: string;
         };
         KoboStateIn: {
-            CurrentBookmark: {
-                ProgressPercent: number | null;
-            } | null;
+            Created?: string;
+            CurrentBookmark: components["schemas"]["KoboBookmark"] | null;
             EntitlementId: string;
-            Statistics: {
-                LastModified: string;
-                RemainingTimeMinutes: number | null;
-                SpentReadingMinutes: number | null;
-            } | null;
-            StatusInfo: {
-                Status: string;
-            } | null;
+            LastModified?: string;
+            PriorityTimestamp?: string;
+            Statistics: components["schemas"]["KoboStatistics"] | null;
+            StatusInfo: components["schemas"]["KoboStatusInfo"] | null;
         };
         KoboStateResult: {
             RequestResult: string;
@@ -5277,6 +5283,17 @@ export interface components {
         };
         KoboStateUpdate: {
             ReadingStates: components["schemas"]["KoboStateIn"][];
+        };
+        KoboStatistics: {
+            LastModified: string;
+            RemainingTimeMinutes?: number;
+            SpentReadingMinutes?: number;
+        };
+        KoboStatusInfo: {
+            LastModified: string;
+            LastTimeStartedReading?: string;
+            Status: string;
+            TimesStartedReading: number;
         };
         KoboTokens: {
             AccessToken: string;
