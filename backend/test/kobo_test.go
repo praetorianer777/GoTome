@@ -643,3 +643,89 @@ func TestAKoboReadersReadingTimeIsCountedOnceInTheStatistics(t *testing.T) {
 		t.Errorf("an analytics event made a session: %+v", got)
 	}
 }
+
+func TestAKoboReaderIsToldOfItsOwnPlaceAsItSentIt(t *testing.T) {
+	t.Parallel()
+	a := newApp(t)
+	admin, _ := a.signedIn("admin", "admin")
+	reader, _ := a.signedIn("reader", "reader")
+	lib := a.library(admin, "Shelf", "shared")
+	path := filepath.Join(t.TempDir(), "Emma.epub")
+	writeEPUB(t, path, emmaMetadata, nil, "Chapter one of Emma.")
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	status, up := a.upload(admin, lib, "Emma.epub", content)
+	if status != 200 {
+		t.Fatalf("upload: %d %v", status, up)
+	}
+	emma := up["bookId"].(string)
+	kobo := func(name string) string {
+		t.Helper()
+		_, made, _ := a.call(reader, http.MethodPost, "/auth/devices", map[string]any{"name": name})
+		device := made["device"].(map[string]any)["id"].(string)
+		if status, out, _ := a.call(reader, http.MethodPost, "/devices/"+device+"/books", map[string]any{"books": []string{emma}}); status != 200 {
+			t.Fatalf("send: %d %v", status, out)
+		}
+		return made["token"].(string)
+	}
+	mine, other := kobo("Kobo"), kobo("Other Kobo")
+	_, _, h := a.kobo(mine, http.MethodGet, "/v1/library/sync", "", nil)
+	synctoken := h.Get("x-kobo-synctoken")
+
+	type readingState struct {
+		LastModified, PriorityTimestamp string
+		StatusInfo                      struct{ Status, LastModified string }
+		Statistics                      struct {
+			LastModified        string
+			SpentReadingMinutes *int
+		}
+		CurrentBookmark struct {
+			LastModified                                  string
+			ProgressPercent, ContentSourceProgressPercent *float64
+			Location                                      *struct{ Value, Type, Source string }
+		}
+	}
+	state := func(token string) readingState {
+		t.Helper()
+		status, raw, _ := a.kobo(token, http.MethodGet, "/v1/library/"+emma+"/state", "", nil)
+		var states []readingState
+		if status != 200 || json.Unmarshal(raw, &states) != nil || len(states) != 1 {
+			t.Fatalf("state: %d %s", status, raw)
+		}
+		return states[0]
+	}
+
+	sent := time.Now().Add(-time.Hour).UTC().Format("2006-01-02T15:04:05Z")
+	if status, raw, _ := a.kobo(mine, http.MethodPut, "/v1/library/"+emma+"/state", synctoken, koboStateBody(emma, 42, 10, sent)); status != 200 {
+		t.Fatalf("put state: %d %s", status, raw)
+	}
+	st := state(mine)
+	if st.LastModified != sent || st.PriorityTimestamp != sent || st.StatusInfo.LastModified != sent ||
+		st.Statistics.LastModified != sent || st.CurrentBookmark.LastModified != sent {
+		t.Errorf("the reader's own place is not in its own times: %+v", st)
+	}
+	if l := st.CurrentBookmark.Location; l == nil || l.Value != "kobo.3.1" || l.Type != "KoboSpan" || l.Source != "OEBPS/chapter3.xhtml" ||
+		*st.CurrentBookmark.ProgressPercent != 42 || *st.CurrentBookmark.ContentSourceProgressPercent != 21 ||
+		st.Statistics.SpentReadingMinutes == nil || *st.Statistics.SpentReadingMinutes != 10 || st.StatusInfo.Status != "Reading" {
+		t.Errorf("the reader's own place is not as it sent it: %s", mustJSON(st))
+	}
+	if status, raw, _ := a.kobo(mine, http.MethodGet, "/v1/library/sync", synctoken, nil); status != 200 || string(bytes.TrimSpace(raw)) != "[]" {
+		t.Errorf("the reader is told of its own place: %d %s", status, raw)
+	}
+
+	if st := state(other); st.CurrentBookmark.Location != nil || st.LastModified == sent || *st.CurrentBookmark.ProgressPercent != 42 {
+		t.Errorf("another reader is told of the first one's bookmark: %s", mustJSON(st))
+	}
+
+	_, progress, _ := a.call(reader, http.MethodGet, "/books/"+emma+"/progress", nil)
+	if status, out, _ := a.call(reader, http.MethodPut, "/books/"+emma+"/progress/ebook", map[string]any{
+		"locator": "epubcfi(/6/4)", "fraction": 0.6, "clientId": "browser", "basedOn": progress["ebook"].(map[string]any)["updatedAt"],
+	}); status != 200 || out["saved"] != true {
+		t.Fatalf("the browser's place: %d %v", status, out)
+	}
+	if st := state(mine); st.CurrentBookmark.Location != nil || st.LastModified == sent || *st.CurrentBookmark.ProgressPercent != 60 {
+		t.Errorf("a place read elsewhere is told as the reader's own: %s", mustJSON(st))
+	}
+}

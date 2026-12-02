@@ -18487,6 +18487,45 @@
           "format"
         ]
       },
+      "KoboBookmark": {
+        "type": "object",
+        "properties": {
+          "ContentSourceProgressPercent": {
+            "type": "number"
+          },
+          "LastModified": {
+            "type": "string"
+          },
+          "Location": {
+            "$ref": "#/components/schemas/KoboLocation"
+          },
+          "ProgressPercent": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "LastModified"
+        ]
+      },
+      "KoboLocation": {
+        "type": "object",
+        "properties": {
+          "Source": {
+            "type": "string"
+          },
+          "Type": {
+            "type": "string"
+          },
+          "Value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "Value",
+          "Type",
+          "Source"
+        ]
+      },
       "KoboResult": {
         "type": "object",
         "properties": {
@@ -18501,66 +18540,46 @@
       "KoboStateIn": {
         "type": "object",
         "properties": {
+          "Created": {
+            "type": "string"
+          },
           "CurrentBookmark": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "ProgressPercent": {
-                "type": [
-                  "number",
-                  "null"
-                ]
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/KoboBookmark"
+              },
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "ProgressPercent"
             ]
           },
           "EntitlementId": {
             "type": "string"
           },
+          "LastModified": {
+            "type": "string"
+          },
+          "PriorityTimestamp": {
+            "type": "string"
+          },
           "Statistics": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "LastModified": {
-                "type": "string"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/KoboStatistics"
               },
-              "RemainingTimeMinutes": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
-              },
-              "SpentReadingMinutes": {
-                "type": [
-                  "integer",
-                  "null"
-                ]
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "LastModified",
-              "SpentReadingMinutes",
-              "RemainingTimeMinutes"
             ]
           },
           "StatusInfo": {
-            "type": [
-              "object",
-              "null"
-            ],
-            "properties": {
-              "Status": {
-                "type": "string"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/KoboStatusInfo"
+              },
+              {
+                "type": "null"
               }
-            },
-            "required": [
-              "Status"
             ]
           }
         },
@@ -18601,6 +18620,45 @@
         },
         "required": [
           "ReadingStates"
+        ]
+      },
+      "KoboStatistics": {
+        "type": "object",
+        "properties": {
+          "LastModified": {
+            "type": "string"
+          },
+          "RemainingTimeMinutes": {
+            "type": "integer"
+          },
+          "SpentReadingMinutes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "LastModified"
+        ]
+      },
+      "KoboStatusInfo": {
+        "type": "object",
+        "properties": {
+          "LastModified": {
+            "type": "string"
+          },
+          "LastTimeStartedReading": {
+            "type": "string"
+          },
+          "Status": {
+            "type": "string"
+          },
+          "TimesStartedReading": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "LastModified",
+          "Status",
+          "TimesStartedReading"
         ]
       },
       "KoboTokens": {

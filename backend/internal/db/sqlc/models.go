@@ -585,6 +585,13 @@ type KoboBook struct {
 	ProgressAt *time.Time
 }
 
+type KoboBookmark struct {
+	DeviceID   uuid.UUID
+	BookID     uuid.UUID
+	ProgressAt time.Time
+	State      []byte
+}
+
 type KoboReadingTime struct {
 	DeviceID uuid.UUID
 	BookID   uuid.UUID

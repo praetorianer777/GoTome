@@ -58,3 +58,12 @@ DELETE FROM kobo_tags WHERE device_id = $1 AND tag_id = $2;
 
 -- name: ForgetKoboTags :exec
 DELETE FROM kobo_tags WHERE device_id = $1;
+
+-- name: PutKoboBookmark :exec
+INSERT INTO kobo_bookmarks (device_id, book_id, progress_at, state)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (device_id, book_id) DO UPDATE
+SET progress_at = EXCLUDED.progress_at, state = EXCLUDED.state;
+
+-- name: GetKoboBookmark :one
+SELECT progress_at, state FROM kobo_bookmarks WHERE device_id = $1 AND book_id = $2;

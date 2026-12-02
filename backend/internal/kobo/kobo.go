@@ -7,6 +7,7 @@ package kobo
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -129,6 +130,25 @@ func (s *Service) ProgressSeen(ctx context.Context, deviceID, bookID uuid.UUID) 
 // of again.
 func (s *Service) SawProgress(ctx context.Context, deviceID, bookID uuid.UUID, at time.Time) error {
 	return sqlc.New(s.pool).SetKoboProgressSeen(ctx, sqlc.SetKoboProgressSeenParams{DeviceID: deviceID, BookID: bookID, ProgressAt: &at})
+}
+
+// KeepBookmark records the reading state the reader sent, as it sent it, as
+// the one that wrote the book's place at progressAt.
+func (s *Service) KeepBookmark(ctx context.Context, deviceID, bookID uuid.UUID, progressAt time.Time, state []byte) error {
+	return sqlc.New(s.pool).PutKoboBookmark(ctx, sqlc.PutKoboBookmarkParams{DeviceID: deviceID, BookID: bookID, ProgressAt: progressAt, State: state})
+}
+
+// Bookmark is the reading state the reader last sent for the book, if the
+// place it wrote is still the one written at progressAt.
+func (s *Service) Bookmark(ctx context.Context, deviceID, bookID uuid.UUID, progressAt time.Time) ([]byte, bool, error) {
+	b, err := sqlc.New(s.pool).GetKoboBookmark(ctx, sqlc.GetKoboBookmarkParams{DeviceID: deviceID, BookID: bookID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil || !b.ProgressAt.Equal(progressAt) {
+		return nil, false, err
+	}
+	return b.State, true, nil
 }
 
 // Forget drops the book from what the reader was told, as it archived it.

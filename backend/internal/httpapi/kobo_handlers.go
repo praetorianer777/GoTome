@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -240,19 +241,52 @@ type koboReadingState struct {
 }
 
 type koboStatusInfo struct {
-	LastModified        string `json:"LastModified"`
-	Status              string `json:"Status"`
-	TimesStartedReading int    `json:"TimesStartedReading"`
+	LastModified           string `json:"LastModified"`
+	Status                 string `json:"Status"`
+	TimesStartedReading    int    `json:"TimesStartedReading"`
+	LastTimeStartedReading string `json:"LastTimeStartedReading,omitempty"`
 }
 
 type koboStatistics struct {
-	LastModified string `json:"LastModified"`
+	LastModified         string `json:"LastModified"`
+	SpentReadingMinutes  *int   `json:"SpentReadingMinutes,omitempty"`
+	RemainingTimeMinutes *int   `json:"RemainingTimeMinutes,omitempty"`
 }
 
 type koboBookmark struct {
-	LastModified                 string   `json:"LastModified"`
-	ProgressPercent              *float64 `json:"ProgressPercent,omitempty"`
-	ContentSourceProgressPercent *float64 `json:"ContentSourceProgressPercent,omitempty"`
+	LastModified                 string        `json:"LastModified"`
+	ProgressPercent              *float64      `json:"ProgressPercent,omitempty"`
+	ContentSourceProgressPercent *float64      `json:"ContentSourceProgressPercent,omitempty"`
+	Location                     *koboLocation `json:"Location,omitempty"`
+}
+
+func (i *koboStatusInfo) lastModified() string {
+	if i == nil {
+		return ""
+	}
+	return i.LastModified
+}
+
+func (t *koboStatistics) lastModified() string {
+	if t == nil {
+		return ""
+	}
+	return t.LastModified
+}
+
+func (b *koboBookmark) lastModified() string {
+	if b == nil {
+		return ""
+	}
+	return b.LastModified
+}
+
+// koboLocation is the place in the book itself, which only the reader
+// understands: a span of a document of the KEPUB or EPUB it holds.
+type koboLocation struct {
+	Value  string `json:"Value"`
+	Type   string `json:"Type"`
+	Source string `json:"Source"`
 }
 
 // koboSyncItem is one change a library sync tells the reader of; one of
@@ -282,18 +316,13 @@ type koboStateUpdate struct {
 }
 
 type koboStateIn struct {
-	EntitlementID   string `json:"EntitlementId"`
-	CurrentBookmark *struct {
-		ProgressPercent *float64 `json:"ProgressPercent"`
-	} `json:"CurrentBookmark"`
-	StatusInfo *struct {
-		Status string `json:"Status"`
-	} `json:"StatusInfo"`
-	Statistics *struct {
-		LastModified         string `json:"LastModified"`
-		SpentReadingMinutes  *int   `json:"SpentReadingMinutes"`
-		RemainingTimeMinutes *int   `json:"RemainingTimeMinutes"`
-	} `json:"Statistics"`
+	EntitlementID     string          `json:"EntitlementId"`
+	Created           string          `json:"Created,omitempty"`
+	LastModified      string          `json:"LastModified,omitempty"`
+	PriorityTimestamp string          `json:"PriorityTimestamp,omitempty"`
+	CurrentBookmark   *koboBookmark   `json:"CurrentBookmark"`
+	StatusInfo        *koboStatusInfo `json:"StatusInfo"`
+	Statistics        *koboStatistics `json:"Statistics"`
 }
 
 type koboStateResult struct {
@@ -537,12 +566,14 @@ func entitlement(id uuid.UUID, created, changed string, removed bool) koboEntitl
 	}
 }
 
-// koboState is where the person is in the book, for the reader.
+// koboState is where the person is in the book, for the reader. A place
+// the asking reader wrote itself goes back as it sent it (ownKoboState).
 func (s *Server) koboState(r *http.Request, scope library.Scope, bookID uuid.UUID) (koboReadingState, error) {
 	state, err := s.Reading.Get(r.Context(), scope, bookID)
 	if err != nil {
 		return koboReadingState{}, err
 	}
+	device := DeviceFrom(r.Context())
 	at := time.Unix(0, 0).UTC().Format(koboTime)
 	st := koboReadingState{
 		EntitlementID: bookID, Created: at, LastModified: at, PriorityTimestamp: at,
@@ -563,8 +594,62 @@ func (s *Server) koboState(r *http.Request, scope library.Scope, bookID uuid.UUI
 			st.StatusInfo.Status = "Finished"
 		}
 		st.CurrentBookmark = koboBookmark{LastModified: at, ProgressPercent: &percent, ContentSourceProgressPercent: &percent}
+		if device == uuid.Nil || p.ClientID != koboClient(device) {
+			continue
+		}
+		raw, ok, err := s.Kobo.Bookmark(r.Context(), device, bookID, p.UpdatedAt)
+		if err != nil {
+			return koboReadingState{}, err
+		}
+		var sent koboStateIn
+		if ok && json.Unmarshal(raw, &sent) == nil {
+			st = ownKoboState(st, sent)
+		}
 	}
 	return st, nil
+}
+
+// ownKoboState is the state st in the words and times the reader sent it,
+// where it sent them. Told of its own place with the server's later time and
+// without its location, a reader takes it for another device's and asks
+// whether to go there each time the book is opened (#583).
+func ownKoboState(st koboReadingState, sent koboStateIn) koboReadingState {
+	at := sent.LastModified
+	if at == "" && sent.CurrentBookmark != nil {
+		at = sent.CurrentBookmark.LastModified
+	}
+	if at == "" {
+		return st
+	}
+	or := func(v string) string {
+		if v == "" {
+			return at
+		}
+		return v
+	}
+	st.LastModified, st.PriorityTimestamp = at, or(sent.PriorityTimestamp)
+	if sent.Created != "" {
+		st.Created = sent.Created
+	}
+	if b := sent.CurrentBookmark; b != nil {
+		if b.ProgressPercent != nil {
+			st.CurrentBookmark.ProgressPercent = b.ProgressPercent
+		}
+		if b.ContentSourceProgressPercent != nil {
+			st.CurrentBookmark.ContentSourceProgressPercent = b.ContentSourceProgressPercent
+		}
+		st.CurrentBookmark.Location = b.Location
+	}
+	st.CurrentBookmark.LastModified = or(sent.CurrentBookmark.lastModified())
+	if i := sent.StatusInfo; i != nil && i.Status != "" {
+		st.StatusInfo = *i
+	}
+	st.StatusInfo.LastModified = or(sent.StatusInfo.lastModified())
+	if t := sent.Statistics; t != nil {
+		st.Statistics = *t
+	}
+	st.Statistics.LastModified = or(sent.Statistics.lastModified())
+	return st
 }
 
 func (s *Server) koboMetadata(w http.ResponseWriter, r *http.Request) error {
@@ -651,6 +736,13 @@ func (s *Server) koboPutState(w http.ResponseWriter, r *http.Request) error {
 			}
 			if saved {
 				if err := s.Kobo.SawProgress(r.Context(), device, id, p.UpdatedAt); err != nil {
+					return err
+				}
+				sent, err := json.Marshal(st)
+				if err != nil {
+					return err
+				}
+				if err := s.Kobo.KeepBookmark(r.Context(), device, id, p.UpdatedAt, sent); err != nil {
 					return err
 				}
 				res.CurrentBookmarkResult, res.StatusInfoResult = koboResult{"Success"}, koboResult{"Success"}
