@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type MutableRefObject, type ReactNode, useState } from "react";
 import { ApiError } from "@/api/client";
 import { type BookDetail, bookQuery } from "@/books/api";
 import { Cover } from "@/books/cover";
@@ -14,10 +14,9 @@ import {
 	useApplyCandidate,
 } from "@/books/edit";
 import { FormError } from "@/components/form";
-import { PageHeader, Loading } from "@/components/ui";
+import { PageHeader, Loading, button } from "@/components/ui";
 import { type MessageKey, t } from "@/i18n";
 import { formatLanguage } from "@/lib/format";
-import { typing } from "@/lib/keys";
 
 export function FindDetails({ id }: { id: string }) {
 	const book = useQuery(bookQuery(id));
@@ -359,7 +358,7 @@ export function Compare({
 	busy,
 	error,
 	onTake,
-	keys = false,
+	submitRef,
 	children,
 }: {
 	book: BookDetail;
@@ -367,7 +366,8 @@ export function Compare({
 	busy: boolean;
 	error: unknown;
 	onTake: (body: CandidateApply) => void;
-	keys?: boolean;
+	/** Takes what is ticked, for a caller that does it from a key. */
+	submitRef?: MutableRefObject<() => void>;
 	children?: ReactNode;
 }) {
 	const rows = changes(book, candidate);
@@ -393,19 +393,11 @@ export function Compare({
 		}
 		onTake(body);
 	}
-	const latest = useRef(submit);
-	latest.current = submit;
-	useEffect(() => {
-		if (!keys) return;
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key === "a" && !typing(e) && !e.ctrlKey && !e.metaKey && !e.altKey) {
-				e.preventDefault();
-				latest.current();
-			}
+	if (submitRef) {
+		submitRef.current = () => {
+			if (!busy && take.size > 0) submit();
 		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [keys]);
+	}
 
 	const standings: Record<Standing, MessageKey> = {
 		same: "find.same",
@@ -498,7 +490,7 @@ export function Compare({
 					type="button"
 					disabled={busy || take.size === 0}
 					onClick={submit}
-					className="rounded-md bg-brand-strong px-4 py-2 font-medium text-white hover:bg-sky-800 dark:bg-brand dark:text-ink dark:hover:bg-sky-300 disabled:opacity-60"
+					className={button("primary", "md")}
 				>
 					{t("find.apply")}
 				</button>

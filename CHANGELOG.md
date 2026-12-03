@@ -6,6 +6,12 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Review** puts the book under review first: a larger cover, its matches
+  as cards with their cover and a bar for how well each matches, and the
+  keyboard shortcuts in a **Keys** dialog. Review by rule follows below.
+
 ### Fixed
 
 - A Kobo reader is no longer sent back its exact position in a book whose
