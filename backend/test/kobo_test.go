@@ -715,6 +715,19 @@ func TestAKoboReaderIsToldOfItsOwnPlaceAsItSentIt(t *testing.T) {
 		t.Errorf("the reader is told of its own place: %d %s", status, raw)
 	}
 
+	if _, err := a.pool.Exec(context.Background(), `UPDATE book_files SET sha256 = sha256(sha256) WHERE book_id = $1`, emma); err != nil {
+		t.Fatal(err)
+	}
+	if st := state(mine); st.CurrentBookmark.Location != nil || st.LastModified == sent || *st.CurrentBookmark.ProgressPercent != 42 {
+		t.Errorf("a bookmark of an EPUB that changed since is told back: %s", mustJSON(st))
+	}
+	if status, raw, _ := a.kobo(mine, http.MethodPut, "/v1/library/"+emma+"/state", synctoken, koboStateBody(emma, 42, 10, sent)); status != 200 {
+		t.Fatalf("put state again: %d %s", status, raw)
+	}
+	if st := state(mine); st.CurrentBookmark.Location == nil || st.LastModified != sent {
+		t.Errorf("a bookmark of the EPUB as it is now is not told back: %s", mustJSON(st))
+	}
+
 	if st := state(other); st.CurrentBookmark.Location != nil || st.LastModified == sent || *st.CurrentBookmark.ProgressPercent != 42 {
 		t.Errorf("another reader is told of the first one's bookmark: %s", mustJSON(st))
 	}

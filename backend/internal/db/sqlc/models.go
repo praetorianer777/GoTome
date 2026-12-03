@@ -590,6 +590,7 @@ type KoboBookmark struct {
 	BookID     uuid.UUID
 	ProgressAt time.Time
 	State      []byte
+	Epubs      []byte
 }
 
 type KoboReadingTime struct {

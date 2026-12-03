@@ -6,6 +6,12 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A Kobo reader is no longer sent back its exact position in a book whose
+  EPUB changed since (repaired, metadata written into it, replaced), where
+  that position may no longer exist; it gets the percentage instead.
+
 ## [0.29.1] - 2026-12-02
 
 ### Fixed

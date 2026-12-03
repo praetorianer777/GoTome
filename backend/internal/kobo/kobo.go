@@ -139,7 +139,8 @@ func (s *Service) KeepBookmark(ctx context.Context, deviceID, bookID uuid.UUID, 
 }
 
 // Bookmark is the reading state the reader last sent for the book, if the
-// place it wrote is still the one written at progressAt.
+// place it wrote is still the one written at progressAt and the book's EPUBs
+// are still those the state's location was taken in.
 func (s *Service) Bookmark(ctx context.Context, deviceID, bookID uuid.UUID, progressAt time.Time) ([]byte, bool, error) {
 	b, err := sqlc.New(s.pool).GetKoboBookmark(ctx, sqlc.GetKoboBookmarkParams{DeviceID: deviceID, BookID: bookID})
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -60,7 +60,8 @@ func (q *Queries) ForgetKoboTags(ctx context.Context, deviceID uuid.UUID) error 
 }
 
 const getKoboBookmark = `-- name: GetKoboBookmark :one
-SELECT progress_at, state FROM kobo_bookmarks WHERE device_id = $1 AND book_id = $2
+SELECT progress_at, state FROM kobo_bookmarks
+WHERE device_id = $1 AND book_id = $2 AND epubs = kobo_epubs($2)
 `
 
 type GetKoboBookmarkParams struct {
@@ -73,6 +74,7 @@ type GetKoboBookmarkRow struct {
 	State      []byte
 }
 
+// A bookmark kept with other EPUBs than the book has now is not given.
 func (q *Queries) GetKoboBookmark(ctx context.Context, arg GetKoboBookmarkParams) (GetKoboBookmarkRow, error) {
 	row := q.db.QueryRow(ctx, getKoboBookmark, arg.DeviceID, arg.BookID)
 	var i GetKoboBookmarkRow
@@ -236,10 +238,10 @@ func (q *Queries) PutKoboBook(ctx context.Context, arg PutKoboBookParams) error 
 }
 
 const putKoboBookmark = `-- name: PutKoboBookmark :exec
-INSERT INTO kobo_bookmarks (device_id, book_id, progress_at, state)
-VALUES ($1, $2, $3, $4)
+INSERT INTO kobo_bookmarks (device_id, book_id, progress_at, state, epubs)
+VALUES ($1, $2, $3, $4, kobo_epubs($2))
 ON CONFLICT (device_id, book_id) DO UPDATE
-SET progress_at = EXCLUDED.progress_at, state = EXCLUDED.state
+SET progress_at = EXCLUDED.progress_at, state = EXCLUDED.state, epubs = EXCLUDED.epubs
 `
 
 type PutKoboBookmarkParams struct {
