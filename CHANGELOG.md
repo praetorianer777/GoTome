@@ -6,6 +6,8 @@ What changes for someone who runs or uses GOtome. The format follows
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-03
+
 ### Changed
 
 - **Review** puts the book under review first: a larger cover, its matches
