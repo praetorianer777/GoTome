@@ -60,10 +60,12 @@ DELETE FROM kobo_tags WHERE device_id = $1 AND tag_id = $2;
 DELETE FROM kobo_tags WHERE device_id = $1;
 
 -- name: PutKoboBookmark :exec
-INSERT INTO kobo_bookmarks (device_id, book_id, progress_at, state)
-VALUES ($1, $2, $3, $4)
+INSERT INTO kobo_bookmarks (device_id, book_id, progress_at, state, epubs)
+VALUES ($1, $2, $3, $4, kobo_epubs($2))
 ON CONFLICT (device_id, book_id) DO UPDATE
-SET progress_at = EXCLUDED.progress_at, state = EXCLUDED.state;
+SET progress_at = EXCLUDED.progress_at, state = EXCLUDED.state, epubs = EXCLUDED.epubs;
 
 -- name: GetKoboBookmark :one
-SELECT progress_at, state FROM kobo_bookmarks WHERE device_id = $1 AND book_id = $2;
+-- A bookmark kept with other EPUBs than the book has now is not given.
+SELECT progress_at, state FROM kobo_bookmarks
+WHERE device_id = $1 AND book_id = $2 AND epubs = kobo_epubs($2);
